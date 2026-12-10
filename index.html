@@ -505,15 +505,18 @@ function frame(W,H){const L=Math.min(110,W*.15),R=Math.min(130,W*.18);return{L,R
 function axes(g,W,H,F,lab){g.strokeStyle=K('--rule');g.lineWidth=1;g.beginPath();g.moveTo(F.x(0),14);g.lineTo(F.x(0),H-14);g.moveTo(F.x(1),14);g.lineTo(F.x(1),H-14);g.stroke();g.fillStyle=K('--mute');g.font='13px Inter,sans-serif';g.textAlign='center';g.fillText(lab[0],F.x(0),H-2);g.fillText(lab[1],F.x(1),H-2)}
 
 // ---------- hero ----------
-const SRH=1.25*S,nsd=e=>Math.sqrt(e.reduce((s,x)=>{const m=M.reduce((a,b)=>Math.abs(x-b)<Math.abs(x-a)?b:a);return s+(x-m)**2},0)/e.length),SDR=nsd(M.flatMap((m,k)=>nq(Math.round(900*P[k])).map(v=>m+SRH*v)));
+const SRH=1.25*S,nsd=e=>Math.sqrt(e.reduce((s,x)=>{const m=M.reduce((a,b)=>Math.abs(x-b)<Math.abs(x-a)?b:a);return s+(x-m)**2},0)/e.length);
+const hZ=nq(900),hEndsAt=t=>hZ.map(v=>path(t*v,vu,24).pop()),SD0=nsd(M.flatMap((m,k)=>nq(Math.round(900*P[k])).map(v=>m+SRH*v)));
+const HTS=(()=>{let a=.3,b=1.5;for(let i=0;i<30;i++){const c=(a+b)/2;nsd(hEndsAt(c))<SD0?a=c:b=c}return Math.round((a+b)/2*100)/100})(),hReal=hEndsAt(HTS),SDR=nsd(hReal);
+const HRD=(()=>{const bw=.1,o=[];for(let v=-Y0;v<=Y0+1e-9;v+=.02){let s=0;for(const e of hReal)s+=Math.exp(-.5*((v-e)/bw)**2);o.push([v,s/(hReal.length*bw*Math.sqrt(2*Math.PI))])}return o})();
 const hero=$('#hero');let hTau=1,hCal=false,hPaths=[],hEnds=[],playing=!reduce,t0=performance.now();
-function heroCompute(){const z=nq(90);hPaths=z.map(v=>path(hTau*v,vu,40));hEnds=nq(900).map(v=>path(hTau*v,vu,24).pop());
+function heroCompute(){const z=nq(90);hPaths=z.map(v=>path(hTau*v,vu,40));hEnds=hEndsAt(hTau);
  const r=nsd(hEnds)/SDR;
  $('#heroV').textContent=Math.abs(r-1)<.03?'about as varied as real speech':r>1?`too varied: ${Math.round((r-1)*100)}% more spread than real speech`:`not varied enough: ${Math.round((1-r)*100)}% less spread`;$('#heroV').style.color=Math.abs(r-1)<.03?K('--ok'):r>1?K('--blue'):K('--red');hCal=Math.abs(r-1)<.03}
 function heroDraw(now){const[g,W,H]=canv(hero),F=frame(W,H);g.clearRect(0,0,W,H);axes(g,W,H,F,['noise (t = 0)','output (t = 1)']);
  g.fillStyle=K('--blue',0.20);g.strokeStyle=K('--blue');g.beginPath();g.moveTo(F.x(0),F.y(-Y0));for(let v=-Y0;v<=Y0;v+=.04)g.lineTo(F.x(0)-npdf(v,hTau)*F.L*1.6,F.y(v));g.lineTo(F.x(0),F.y(Y0));g.fill();g.stroke();
  const bins=60,hb=new Array(bins).fill(0),bw=2*Y0/bins;hEnds.forEach(e=>{const i=Math.floor((e+Y0)/bw);if(i>=0&&i<bins)hb[i]++});const sc=F.R*.8/(hEnds.length*bw)/1.1;g.fillStyle=hCal?K('--ok',0.55):K('--ink',0.33);hb.forEach((c,i)=>{const v=-Y0+i*bw;g.fillRect(F.x(1),F.y(v+bw),c*sc,F.y(v)-F.y(v+bw)-.5)});
- g.setLineDash([4,4]);g.strokeStyle=K('--real');g.lineWidth=1.5;g.beginPath();for(let v=-Y0;v<=Y0;v+=.02){const X=F.x(1)+mixpdf(v,SRH)*F.R*.8/1.1;v===-Y0?g.moveTo(X,F.y(v)):g.lineTo(X,F.y(v))}g.stroke();g.setLineDash([]);
+ g.setLineDash([4,4]);g.strokeStyle=K('--real');g.lineWidth=1.5;g.beginPath();HRD.forEach(([v,d],i)=>{const X=F.x(1)+d*F.R*.8/1.1;i?g.lineTo(X,F.y(v)):g.moveTo(X,F.y(v))});g.stroke();g.setLineDash([]);
  g.strokeStyle=K('--blue',0.25);g.lineWidth=1;hPaths.forEach(p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(F.x(i/40),F.y(v)):g.moveTo(F.x(0),F.y(v)));g.stroke()});
  const ph=reduce||!playing?1:Math.min(1,((now-t0)%3600)/3000);g.fillStyle=K('--blue');hPaths.forEach(p=>{const f=ph*40,i=Math.min(39,Math.floor(f)),v=p[i]+(p[i+1]-p[i])*(f-i);g.beginPath();g.arc(F.x(ph),F.y(v),2.6,0,7);g.fill()});
  g.fillStyle=K('--mute');g.textAlign='left';g.fillText('- - real speech',F.x(1)+8,16)}
