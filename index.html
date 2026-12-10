@@ -14,7 +14,7 @@
    COLOUR white ground, ink #14110f, ultramarine for noise/temperature, vermilion for guidance, grey for real speech
    TYPE Spectral (display + reading) with Inter for labels and controls
    LAYOUT one 700px reading column, figures break out to 1100px; on phone everything stacks, figures keep full width */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d5a66,#a3a1b3);--rule:light-dark(#e3e2ea,#262838);--line:light-dark(#9a98a8,#4a4c60);--panel:light-dark(#f6f6fa,#151726);--blue:light-dark(#1d2bd8,#7c86ff);--red:light-dark(#d9480f,#ff8a4c);--real:light-dark(#3b3943,#c9c7d6);--free:light-dark(#d6336c,#ff6b9a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d5a66,#a3a1b3);--rule:light-dark(#e3e2ea,#262838);--ok:light-dark(#1b8a4a,#4cc38a);--line:light-dark(#9a98a8,#4a4c60);--panel:light-dark(#f6f6fa,#151726);--blue:light-dark(#1d2bd8,#7c86ff);--red:light-dark(#d9480f,#ff8a4c);--real:light-dark(#3b3943,#c9c7d6);--free:light-dark(#d6336c,#ff6b9a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:18px/1.62 Spectral,Georgia,serif;overflow-x:clip;margin:0}
@@ -137,7 +137,7 @@ svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:v
 <div class="wide">
 <div class="fig" id="hero"><canvas></canvas></div>
 <div class="ctrl"><label for="tauH">Temperature τ <input type="range" id="tauH" min="0.3" max="1.5" step="0.01" value="1"></label><span class="val" id="tauHv">1.00</span><span class="verdict" id="heroV"></span><button class="btn" id="heroPlay">Pause</button></div>
-<p class="cap"><b>Toy model, exact.</b> Each line is one sample: Gaussian noise on the left (t = 0) is carried by a learned velocity field to an output on the right (t = 1). The output has three plausible values, like three intonations of one sentence. Grey dashes show real speech. Here the model behaves like guided F5-TTS: at τ = 1 it is not varied enough, and real speech needs more noise. Move τ to scale the noise and watch the spread of the outputs follow.</p>
+<p class="cap"><b>Toy model, exact.</b> Each line is one sample: Gaussian noise on the left (t = 0) is carried by a learned velocity field to an output on the right (t = 1). The output has three plausible values, like three intonations of one sentence. Grey dashes show real speech. Here the model behaves like guided F5-TTS: at τ = 1 it is not varied enough, and real speech needs more noise. Move τ to scale the noise and watch the spread of the outputs follow. The outputs turn green when they are about as varied as real speech.</p>
 
 </div>
 <div class="col">
@@ -315,7 +315,7 @@ svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:v
 <div class="ctrl"><label for="tT">Temperature τ <input type="range" id="tT" min="0.6" max="1.4" step="0.01" value="1"></label><span class="val" id="tTv">1.00</span><button class="btn" id="tStar">Set τ = τ*</button><button class="btn" id="tOne">Reset to 1</button></div>
 <div class="read" id="tauR"></div>
 
-<p class="cap"><b>Toy model, exact.</b> Move the temperature: the blue curve on the left (the noise the model draws) and the filled curve on the right (what it generates) widen or narrow together. At τ = τ* the blue curve fits the histogram of recovered noises, and the generated spread matches the real one (dashed). Grey dots on the right: real recordings of one sentence. Each is run backwards (thin lines) to its noise; the histogram on the left compares those noises with the Gaussian the model draws from (blue, of width τ).</p>
+<p class="cap"><b>Toy model, exact.</b> Move the temperature: the blue curve on the left (the noise the model draws) and the filled curve on the right (what it generates) widen or narrow together. The gap is exaggerated for visibility: real speech is 25% narrower than the model's samples here (τ* ≈ 0.75), against about 5% in the real models. At τ = τ* the blue curve fits the histogram of recovered noises, and the generated spread matches the real one (dashed). Grey dots on the right: real recordings of one sentence. Each is run backwards (thin lines) to its noise; the histogram on the left compares those noises with the Gaussian the model draws from (blue, of width τ).</p>
 </div>
 <div class="col">
 <p>Now the real models. Without guidance, a small single-speaker Matcha-TTS and a large zero-shot F5-TTS land on the same value, τ* ≈ 0.95: both are about 5% too varied. CosyVoice 2 is almost spot on (τ* = 0.99). So no model is too <em>narrow</em> on its own, but how much it overshoots depends on the model. Guidance is where they agree: with their default guidance, both F5-TTS (τ* = 1.12) and CosyVoice 2 (τ* = 1.08) become <b>not varied enough</b>, for all 37 test speakers. And on a voice it has never seen, τ* jumps up: unfamiliar recordings need unusually large noise, which makes τ* a one-pass detector of out-of-domain speech.</p>
@@ -432,7 +432,8 @@ inv.bits_map()                         # where the model finds real speech costl
   title   = {Where Does the Noise Go? Measuring Information
              in Flow-Matching Text-to-Speech},
   author  = {Sadok, Samir},
-  year    = {2026}
+  year    = {2026},
+  url     = {https://samsad35.github.io/tts-blog/}
 }</pre><button class="ui" id="copyBib" style="position:absolute;top:8px;right:8px;font:500 13px Inter,sans-serif;padding:6px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg,#fff);color:inherit;cursor:pointer">Copy BibTeX</button></div>
 <script>document.getElementById('copyBib').onclick=function(){const b=this,t=document.getElementById('bibtex').textContent,done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy BibTeX',1500)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('bibtex'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'});else{const r=document.createRange();r.selectNodeContents(document.getElementById('bibtex'));const s=getSelection();s.removeAllRanges();s.addRange(r)}};</script>
 </div></section>
@@ -484,7 +485,7 @@ document.getElementById('refs').innerHTML=order.map((k,i)=>{const r=REFS[k];cons
 
 
 // ---------- toy model: 3-Gaussian mixture, exact flow-matching velocity ----------
-const M=[-1.5,0,1.5],P=[.3,.4,.3],S=.45,SR=.95*S,LN2=Math.LN2;
+const M=[-1.5,0,1.5],P=[.3,.4,.3],S=.45,SR=.75*S,LN2=Math.LN2;
 function vk(x,t,m){const s2=(1-t)**2+t*t*S*S;return[m+(t*S*S-(1-t))/s2*(x-t*m),s2]}
 function vu(x,t){let L=[],V=[];for(let k=0;k<3;k++){const[v,s2]=vk(x,t,M[k]);V.push(v);L.push(Math.log(P[k])-.5*Math.log(s2)-(x-t*M[k])**2/(2*s2))}const mx=Math.max(...L);let sw=0,sv=0;for(let k=0;k<3;k++){const w=Math.exp(L[k]-mx);sw+=w;sv+=w*V[k]}return sv/sw}
 const field=(c,w)=>c<0?vu:(x,t)=>{const v=vk(x,t,M[c])[0];return w?v+w*(v-vu(x,t)):v};
@@ -502,13 +503,13 @@ function axes(g,W,H,F,lab){g.strokeStyle=K('--rule');g.lineWidth=1;g.beginPath()
 
 // ---------- hero ----------
 const SRH=1.25*S,nsd=e=>Math.sqrt(e.reduce((s,x)=>{const m=M.reduce((a,b)=>Math.abs(x-b)<Math.abs(x-a)?b:a);return s+(x-m)**2},0)/e.length),SDR=nsd(M.flatMap((m,k)=>nq(Math.round(900*P[k])).map(v=>m+SRH*v)));
-const hero=$('#hero');let hTau=1,hPaths=[],hEnds=[],playing=!reduce,t0=performance.now();
+const hero=$('#hero');let hTau=1,hCal=false,hPaths=[],hEnds=[],playing=!reduce,t0=performance.now();
 function heroCompute(){const z=nq(90);hPaths=z.map(v=>path(hTau*v,vu,40));hEnds=nq(900).map(v=>path(hTau*v,vu,24).pop());
  const r=nsd(hEnds)/SDR;
- $('#heroV').textContent=Math.abs(r-1)<.03?'about as varied as real speech':r>1?`too varied: ${Math.round((r-1)*100)}% more spread than real speech`:`not varied enough: ${Math.round((1-r)*100)}% less spread`;$('#heroV').style.color=Math.abs(r-1)<.03?K('--ink'):r>1?K('--blue'):K('--red')}
+ $('#heroV').textContent=Math.abs(r-1)<.03?'about as varied as real speech':r>1?`too varied: ${Math.round((r-1)*100)}% more spread than real speech`:`not varied enough: ${Math.round((1-r)*100)}% less spread`;$('#heroV').style.color=Math.abs(r-1)<.03?K('--ok'):r>1?K('--blue'):K('--red');hCal=Math.abs(r-1)<.03}
 function heroDraw(now){const[g,W,H]=canv(hero),F=frame(W,H);g.clearRect(0,0,W,H);axes(g,W,H,F,['noise (t = 0)','output (t = 1)']);
  g.fillStyle=K('--blue',0.20);g.strokeStyle=K('--blue');g.beginPath();g.moveTo(F.x(0),F.y(-Y0));for(let v=-Y0;v<=Y0;v+=.04)g.lineTo(F.x(0)-npdf(v,hTau)*F.L*1.6,F.y(v));g.lineTo(F.x(0),F.y(Y0));g.fill();g.stroke();
- const bins=60,hb=new Array(bins).fill(0),bw=2*Y0/bins;hEnds.forEach(e=>{const i=Math.floor((e+Y0)/bw);if(i>=0&&i<bins)hb[i]++});const sc=F.R*.8/(hEnds.length*bw)/1.1;g.fillStyle=K('--ink',0.33);hb.forEach((c,i)=>{const v=-Y0+i*bw;g.fillRect(F.x(1),F.y(v+bw),c*sc,F.y(v)-F.y(v+bw)-.5)});
+ const bins=60,hb=new Array(bins).fill(0),bw=2*Y0/bins;hEnds.forEach(e=>{const i=Math.floor((e+Y0)/bw);if(i>=0&&i<bins)hb[i]++});const sc=F.R*.8/(hEnds.length*bw)/1.1;g.fillStyle=hCal?K('--ok',0.55):K('--ink',0.33);hb.forEach((c,i)=>{const v=-Y0+i*bw;g.fillRect(F.x(1),F.y(v+bw),c*sc,F.y(v)-F.y(v+bw)-.5)});
  g.setLineDash([4,4]);g.strokeStyle=K('--real');g.lineWidth=1.5;g.beginPath();for(let v=-Y0;v<=Y0;v+=.02){const X=F.x(1)+mixpdf(v,SRH)*F.R*.8/1.1;v===-Y0?g.moveTo(X,F.y(v)):g.lineTo(X,F.y(v))}g.stroke();g.setLineDash([]);
  g.strokeStyle=K('--blue',0.25);g.lineWidth=1;hPaths.forEach(p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(F.x(i/40),F.y(v)):g.moveTo(F.x(0),F.y(v)));g.stroke()});
  const ph=reduce||!playing?1:Math.min(1,((now-t0)%3600)/3000);g.fillStyle=K('--blue');hPaths.forEach(p=>{const f=ph*40,i=Math.min(39,Math.floor(f)),v=p[i]+(p[i+1]-p[i])*(f-i);g.beginPath();g.arc(F.x(ph),F.y(v),2.6,0,7);g.fill()});
