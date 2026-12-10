@@ -111,6 +111,7 @@ cite a{font:500 12px Inter,sans-serif;color:var(--blue);text-decoration:none;ver
 footer{padding-block:40px 60px;font:14px/1.6 Inter,sans-serif;color:var(--mute)}
 svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
 @media(max-width:700px){body{font-size:17px}.two{grid-template-columns:1fr}.fig{height:360px}.fig.s{height:260px}h2{font-size:26px}}
+@media(max-width:560px){.seg{display:flex;flex-wrap:wrap;width:100%}.seg button{flex:1 0 auto;white-space:nowrap;border-top:1px solid var(--line);margin-top:-1px;padding:9px 10px}.ctrl label{flex:1 1 100%;white-space:nowrap}.ctrl label input[type=range]{flex:1;min-width:0}.eq{font-size:.88em}#taureal{height:440px!important}#scale{--sk:45%}.r{grid-template-columns:minmax(96px,120px) 1fr;gap:8px}}
 @media(prefers-reduced-motion:reduce){.ph span{transition:none}}
 .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;height:52px;padding:0 max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);font:500 14px/1 Inter,system-ui,sans-serif;color:var(--ink)}.topbar .who{font-weight:600;white-space:nowrap}.topbar .ttl{flex:1;text-align:center;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}.topbar .ttl:hover{color:var(--ink)}.topbar button{font:500 13px Inter,system-ui,sans-serif;padding:7px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}html{scroll-padding-top:64px}@media(max-width:560px){.topbar .ttl{display:none}.topbar{justify-content:space-between}}
 </style>
@@ -519,7 +520,7 @@ function heroDraw(now){const[g,W,H]=canv(hero),F=frame(W,H);g.clearRect(0,0,W,H)
  g.setLineDash([4,4]);g.strokeStyle=K('--real');g.lineWidth=1.5;g.beginPath();HRD.forEach(([v,d],i)=>{const X=F.x(1)+d*F.R*.8/1.1;i?g.lineTo(X,F.y(v)):g.moveTo(X,F.y(v))});g.stroke();g.setLineDash([]);
  g.strokeStyle=K('--blue',0.25);g.lineWidth=1;hPaths.forEach(p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(F.x(i/40),F.y(v)):g.moveTo(F.x(0),F.y(v)));g.stroke()});
  const ph=reduce||!playing?1:Math.min(1,((now-t0)%3600)/3000);g.fillStyle=K('--blue');hPaths.forEach(p=>{const f=ph*40,i=Math.min(39,Math.floor(f)),v=p[i]+(p[i+1]-p[i])*(f-i);g.beginPath();g.arc(F.x(ph),F.y(v),2.6,0,7);g.fill()});
- g.fillStyle=K('--mute');g.textAlign='left';g.fillText('- - real speech',F.x(1)+8,16)}
+ g.fillStyle=K('--mute');g.textAlign='right';g.fillText('- - real speech',W-6,16);g.textAlign='left'}
 function loop(now){heroDraw(now);if(playing)requestAnimationFrame(loop)}
 $('#tauH').oninput=e=>{hTau=+e.target.value;$('#tauHv').textContent=hTau.toFixed(2);heroCompute();if(!playing)heroDraw(0)};
 $('#heroPlay').onclick=()=>{playing=!playing;$('#heroPlay').textContent=playing?'Pause':'Play';if(playing){t0=performance.now();requestAnimationFrame(loop)}else heroDraw(0)};
@@ -635,7 +636,7 @@ function wbDraw(){const el=$('#wb'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);if(!D|
   g.beginPath();g.roundRect(a,yy,Math.max(1,b-a),Math.max(1,Math.abs(h)),v>=0?[4,4,0,0]:[0,0,4,4]);g.fill();
   if(b-a>16){g.fillStyle=K('--ink');g.fillText(Math.round(v),(a+b)/2,v>=0?yy-4:yy+Math.abs(h)+13)}
   g.fillStyle=on?K('--blue',.18):(j%2?K('--rule',.7):K('--panel'));g.fillRect(a,strip,b-a,sh);
-  g.save();g.beginPath();g.rect(a,strip,b-a,sh);g.clip();g.fillStyle=K('--ink');g.fillText(w.w.replace(/[^A-Za-z'-]/g,''),(a+b)/2,strip+15);g.restore()});
+  {const lw=w.w.replace(/[^A-Za-z'-]/g,'');if(g.measureText(lw).width<=b-a-2){g.fillStyle=K('--ink');g.fillText(lw,(a+b)/2,strip+15)}}});
  g.textAlign='left';
  if(!wbImg[wbI]){const bg=resolved('--bg'),ink=resolved('--ink'),mv=s.mel.flat().sort((a,b)=>a-b),lo=mv[Math.floor(mv.length*.05)],hi=mv[Math.floor(mv.length*.995)];wbImg[wbI]=img(s.mel,v=>mix(bg,ink,Math.max(0,Math.min(1,(v-lo)/(hi-lo)))))}
  g.drawImage(wbImg[wbI],0,sp,W,H-sp);
@@ -653,23 +654,24 @@ $('#wbPlay').onclick=()=>{if(D&&D.wb)wbPlay(0,null)};
 document.querySelectorAll('#wbSel button').forEach(b=>b.onclick=()=>{wbI=+b.dataset.i;wbH=null;wbA.pause();document.querySelectorAll('#wbSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));wbDraw();wbRead()});
 document.querySelectorAll('#wbTx button').forEach(b=>b.onclick=()=>{wbV=b.dataset.v;document.querySelectorAll('#wbTx button').forEach(x=>x.setAttribute('aria-pressed',x===b));wbDraw();wbRead()});
 const SC=[['Text fixes',49,'var(--blue)','49 bits/s'],['Spoken language (Coupé et al.)',39,'var(--real)','≈ 39 bits/s'],['Guidance removes',2530,'var(--red)','≈ 2,500 bits/s']];
-$('#scale').innerHTML=SC.map(([k,v,c,t])=>`<div class="r"><span>${k}</span><div style="display:flex;align-items:center;gap:8px"><div class="t" style="width:${Math.log10(v)/4*100}%;background:${c}"></div><span class="val">${t}</span></div></div>`).join('');
+$('#scale').innerHTML=SC.map(([k,v,c,t])=>`<div class="r"><span>${k}</span><div style="display:flex;align-items:center;gap:8px"><div class="t" style="flex:none;width:calc(var(--sk,90%)*${(Math.log10(v)/4).toFixed(3)});background:${c}"></div><span class="val">${t}</span></div></div>`).join('');
 
 // region bars (E7, all speakers)
 const RG=[['Voiced · low',.285,.414],['Voiced · mid',.371,.416],['Voiced · high',.378,.302],['Unvoiced · low',.216,.212],['Unvoiced · mid',.315,.231],['Unvoiced · high',.349,.247],['Silence · low',.174,.200],['Silence · mid',.236,.188],['Silence · high',.329,.224]];
-(()=>{const F=['Voiced','Unvoiced','Silence'],Bn=['low','mid','high'],W=720,L=150,R=70,top=34,rh=26,gap=14,xm=.16,pw=W-L-R,X=v=>L+pw*(v+xm)/(2*xm);
+function regionsDraw(){const nar=$('#regions').clientWidth<560,F=['Voiced','Unvoiced','Silence'],Bn=['low','mid','high'],W=nar?380:720,L=nar?112:150,R=nar?46:70,top=34,rh=nar?28:26,gap=14,xm=.16,pw=W-L-R,X=v=>L+pw*(v+xm)/(2*xm),fs=nar?11.5:12.5,fl=nar?46:62;
  let y=top,s='';const yb=top+9*rh+2*gap+4,H=yb+20;
  s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${top-6}" y2="${yb}" style="stroke:var(--line)"/><text x="${X(0)}" y="${yb+15}" text-anchor="middle" style="fill:var(--mute)" font-size="11">0</text>`;
- s+=`<text x="${X(0)-8}" y="14" text-anchor="end" style="fill:var(--blue)" font-size="12.5" font-weight="600">← temperature removes more</text><text x="${X(0)+8}" y="14" style="fill:var(--red)" font-size="12.5" font-weight="600">guidance removes more →</text>`;
+ s+=nar?`<text x="${X(0)-6}" y="14" text-anchor="end" style="fill:var(--blue)" font-size="${fs}" font-weight="600">← temperature</text><text x="${X(0)+6}" y="14" style="fill:var(--red)" font-size="${fs}" font-weight="600">guidance →</text><text x="${X(0)}" y="27" text-anchor="middle" style="fill:var(--mute)" font-size="10.5">removes more</text>`:`<text x="${X(0)-8}" y="14" text-anchor="end" style="fill:var(--blue)" font-size="${fs}" font-weight="600">← temperature removes more</text><text x="${X(0)+8}" y="14" style="fill:var(--red)" font-size="${fs}" font-weight="600">guidance removes more →</text>`;
  [-.1,.1].forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${top-6}" y2="${yb}" style="stroke:var(--rule)" stroke-dasharray="3 3"/><text x="${X(v)}" y="${yb+15}" text-anchor="middle" style="fill:var(--mute)" font-size="11">${v>0?'+':'−'}0.1 bit</text>`});
  F.forEach((f,fi)=>{Bn.forEach((b,k)=>{const r=RG.find(r=>r[0]===`${f} · ${b}`),d=r[2]-r[1],x0=X(0),x1=X(d),c=d>=0?'--red':'--blue',cy=y+rh/2;
-  s+=`<g><rect x="${L}" y="${y}" width="${pw}" height="${rh}" fill="transparent"/>`+(k===0?`<text x="${L-62}" y="${cy+4}" text-anchor="end" style="fill:var(--ink)" font-size="13" font-weight="600">${f}</text>`:'')+
+  s+=`<g><rect x="${L}" y="${y}" width="${pw}" height="${rh}" fill="transparent"/>`+(k===0?`<text x="${L-fl}" y="${cy+4}" text-anchor="end" style="fill:var(--ink)" font-size="13" font-weight="600">${f}</text>`:'')+
    `<text x="${L-10}" y="${cy+4}" text-anchor="end" style="fill:var(--mute)" font-size="12">${b}</text>`+
    `<rect x="${Math.min(x0,x1)}" y="${y+5}" width="${Math.max(1.5,Math.abs(x1-x0))}" height="${rh-10}" rx="3" style="fill:var(${c})"/>`+
    `<text x="${d>=0?x1+6:x1-6}" y="${cy+4}" text-anchor="${d>=0?'start':'end'}" style="fill:var(--ink)" font-size="12">${Math.abs(d)<.005?'0.00':(d>=0?'+':'−')+Math.abs(d).toFixed(2)}</text>`+
    `<title>${f}, ${b} band. Removed by temperature: ${r[1].toFixed(2)} bit per value. Removed by guidance: ${r[2].toFixed(2)}. Difference: ${d>=0?'+':'−'}${Math.abs(d).toFixed(2)}.</title></g>`;y+=rh});
-  if(fi<2){s+=`<line x1="${L-140}" x2="${W-10}" y1="${y+gap/2}" y2="${y+gap/2}" style="stroke:var(--rule)"/>`;y+=gap}});
- $('#regions').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Bits per value removed by guidance minus temperature, by frame type and band. Guidance removes more in voiced low (+0.13) and voiced mid (+0.05) bands; temperature removes more elsewhere, most in high bands.">${s}</svg>`})();
+  if(fi<2){s+=`<line x1="${nar?4:L-140}" x2="${W-4}" y1="${y+gap/2}" y2="${y+gap/2}" style="stroke:var(--rule)"/>`;y+=gap}});
+ $('#regions').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Bits per value removed by guidance minus temperature, by frame type and band. Guidance removes more in voiced low (+0.13) and voiced mid (+0.05) bands; temperature removes more elsewhere, most in high bands.">${s}</svg>`}
+regionsDraw();new ResizeObserver(()=>regionsDraw()).observe($('#regions'));
 
 // ---------- real maps ----------
 let D=null,mapView='map',gView='temp';
