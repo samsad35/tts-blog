@@ -233,7 +233,7 @@ svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:v
 <div class="ctrl" style="margin:0 0 14px"><label for="tW">Sampling time t <input type="range" id="tW" min="0" max="11" step="1" value="0"></label><span class="val" id="tWv">0.00</span></div>
 <div class="fig" id="watch" style="height:390px"><canvas></canvas></div>
 <div class="ctrl ui" id="wtPlay"><span>Listen to the guess at this t:</span><button class="btn" data-s="0">Sample 1</button><button class="btn" data-s="1">Sample 2</button><button class="btn" data-s="2">Sample 3</button></div>
-<div class="how"><span>How to read the figure</span>Three samples of the same sentence, started from three different noises. Each panel is the model's current guess of the finished spectrogram at time t (time left to right, frequency bottom to top). What already looks the same in the three panels is decided; what still differs is open.</div>
+<div class="how"><span>How to read the figure</span>Three samples of the same sentence, started from three different noises. Each panel is the model's current guess of the finished spectrogram at time t (time left to right, frequency bottom to top). What already looks the same in the three panels is decided; what still differs is open. <b>Careful when listening:</b> the first guesses (small t) are mostly noise. Their volume is turned down, but keep your speakers low.</div>
 <p class="cap" id="wtCap"></p>
 </div>
 <div class="col">
@@ -735,7 +735,9 @@ function watchDraw(){const el=$('#watch'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);
 const wtFmt=t=>t===0||t===1?t.toFixed(2):t<.1?t.toFixed(3):t.toFixed(2);
 function wtSet(){$('#tWv').textContent=wtFmt(WT[wtM].t[wtJ]);$('#wtCap').innerHTML=WT[wtM].cap+' One sentence: an illustration of the curves above, not a measurement.';watchDraw()}
 $('#tW').oninput=e=>{wtJ=+e.target.value;wtA.pause();wtSet()};
-document.querySelectorAll('#wtPlay button').forEach(b=>b.onclick=()=>{wtA.src=`audio/watch_${wtM}_${wtJ}_${b.dataset.s}.mp3`;wtA.play().catch(()=>{})});
+// playback gain per (t, sample): early guesses are mostly noise and up to 2.7x louder; bring them to the final level
+const WTRMS=[[.581,.580,.605],[.472,.498,.548],[.468,.356,.533],[.381,.436,.370],[.328,.353,.297],[.273,.284,.269],[.224,.229,.221],[.225,.226,.223],[.222,.222,.221],[.225,.222,.221],[.226,.222,.222],[.225,.220,.222]];
+document.querySelectorAll('#wtPlay button').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;wtA.src=`audio/watch_${wtM}_${wtJ}_${s}.mp3`;wtA.volume=Math.min(1,.2/WTRMS[wtJ][s]);wtA.play().catch(()=>{})});
 wtSet();
 
 // ---------- draw all, redraw on resize/theme ----------
