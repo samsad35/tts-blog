@@ -290,9 +290,9 @@ svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:v
 <div class="wide">
 <div id="regions" style="margin-top:6px"></div>
 <p class="cap"><b>All 20 test speakers × 2 samples, F5-TTS.</b> For each frame type and frequency band (low: bands 0–32, mid: 33–65, high: 66–99), the bits per value removed by guidance (w = 2) minus those removed by the lower temperature (τ = 0.88), which removes the same total. Right: guidance removes more. Left: temperature removes more. Hover a bar for both values.</p>
-<div class="fig" id="gmap" style="margin-top:26px;height:560px"><canvas></canvas></div>
+<div class="fig" id="gmap" tabindex="0" role="slider" aria-label="Split between guidance (left) and lower temperature (right)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" style="margin-top:26px;height:430px;cursor:ew-resize;touch-action:pan-y"><canvas></canvas></div>
 <div class="lg" id="gmapLg" style="align-items:center"></div>
-<p class="cap"><b>One sentence, for illustration.</b> Top: the real recording (LibriTTS-R) and its frame type (dark: voiced, grey: unvoiced, light: silence). Below: variability removed relative to the unguided model at τ = 1, in bits per value, for the lower temperature and for guidance, on the same colour scale. The map uses τ = 0.9, the computed temperature closest to 0.88. Each setting is averaged over 64 samples, each aligned in time to the real recording, since guidance changes F5's timing; maps are lightly smoothed. Two halves of the samples agree at r ≈ 0.8. A single sentence does not follow every average above (here guidance also removes more in silences); the averages are the result.</p>
+<p class="cap"><b>One sentence, for illustration.</b> Top: the real recording (LibriTTS-R) and its frame type (dark: voiced, grey: unvoiced, light: silence). Below: variability removed relative to the unguided model at τ = 1, in bits per value, on one colour scale: guidance left of the handle, lower temperature right of it. Drag the handle (or use the arrow keys) to compare the same place under both settings. The map uses τ = 0.9, the computed temperature closest to 0.88. Each setting is averaged over 64 samples, each aligned in time to the real recording, since guidance changes F5's timing; maps are lightly smoothed. Two halves of the samples agree at r ≈ 0.8. A single sentence does not follow every average above (here guidance also removes more in silences); the averages are the result.</p>
 </div>
 <div class="col">
 <p>Across all 20 speakers, temperature removes variability everywhere, most of all in high frequencies, silences and unvoiced sounds. Guidance concentrates on <b>voiced frames in the low and mid frequencies</b>, where it removes 1.5× and 1.1× as much: 76% of what it removes sits in voiced frames, against 68% for temperature (19 of 20 sentences). These regions hold the harmonics and formants that make phonemes intelligible, and also the pitch: at equal total, guidance leaves a third less pitch variation. <b>Guidance buys intelligibility partly with prosody.</b></p>
@@ -688,15 +688,24 @@ const ALN={"T":247,"ph":[["ð",1.0,5.0],["ə",5.0,9.5],["b",14.0,18.0],["ɜː",1
 const alnAt=i=>{const p=ALN.ph.find(([,a,b])=>i>=a&&i<b),w=ALN.w.find(([,a,b])=>i>=a&&i<b);return w?`“${w[0]}”${p?' /'+p[0]+'/':''}`:'pause'};
 $('#mmap').addEventListener('pointermove',e=>{if(!D)return;const r=e.currentTarget.getBoundingClientRect(),T=D.matcha.raw_frame.length,i=Math.max(0,Math.min(T-1,Math.round((e.clientX-r.left)/r.width*(T-1))));hover=i;const v=D.matcha.raw_frame[i],fr2=D.matcha.raw_frame,mean=fr2.reduce((a,b)=>a+b,0)/fr2.length;$('#mapR').textContent=`${(i*256/22050).toFixed(2)} s · ${alnAt(i)} · ${v.toFixed(0)} bits in this frame, ${v>mean?'more free':'more fixed'} than average (${mean.toFixed(0)})`;mmapDraw()});
 document.querySelectorAll('#mapTog button').forEach(b=>b.onclick=()=>{mapView=b.dataset.v;document.querySelectorAll('#mapTog button').forEach(x=>x.setAttribute('aria-pressed',x===b));mmapDraw()});
-const gImg={};
+const gImg={};let gSplit=.5;
+(()=>{const el=$('#gmap');let drag=false;const at=e=>{const r=el.getBoundingClientRect();gSplit=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));el.setAttribute('aria-valuenow',Math.round(gSplit*100));gmapDraw()};
+ el.addEventListener('pointerdown',e=>{drag=true;el.setPointerCapture(e.pointerId);at(e)});el.addEventListener('pointermove',e=>{if(drag)at(e)});
+ ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>drag=false));
+ el.addEventListener('keydown',e=>{const d=e.key==='ArrowLeft'?-.05:e.key==='ArrowRight'?.05:0;if(!d)return;e.preventDefault();gSplit=Math.max(0,Math.min(1,gSplit+d));el.setAttribute('aria-valuenow',Math.round(gSplit*100));gmapDraw()})})();
 function gmapDraw(){const el=$('#gmap'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);if(!D){g.fillStyle=K('--mute');g.font='14px Inter';g.fillText('Loading…',16,24);return}
  const bg=resolved('--bg'),ink=resolved('--ink'),pos=resolved('--blue'),neg=resolved('--red'),SM=.8;
  if(!gImg.mel){const mv=D.f5.mel.flat().sort((a,b)=>a-b),lo=mv[Math.floor(mv.length*.02)],hi=mv[Math.floor(mv.length*.995)];gImg.mel=img(D.f5.mel,x=>mix(bg,ink,Math.max(0,Math.min(1,(x-lo)/(hi-lo)))))}
  ['temp','cfg'].forEach(k=>{if(!gImg[k])gImg[k]=img(D.f5[k],x=>x>=0?mix(bg,pos,Math.min(1,x/SM)):mix(bg,neg,Math.min(1,-x/SM)))});
- const lab=22,cls=12,gp=10,mh=(H-cls-2*lab-3*gp)/3,T=D.f5.cls.length;g.imageSmoothingEnabled=true;let y=0;
+ const lab=24,cls=12,gp=10,mh=(H-cls-lab-2*gp-4)/2,T=D.f5.cls.length;g.imageSmoothingEnabled=true;let y=0;
  g.drawImage(gImg.mel,0,y,W,mh);y+=mh+4;D.f5.cls.forEach((c,i)=>{g.fillStyle=c==='voiced'?K('--ink'):c==='unvoiced'?K('--line'):K('--rule');g.fillRect(i/T*W,y,W/T+1,cls)});y+=cls+gp;
- g.font='600 13px Inter,sans-serif';g.textBaseline='middle';
- [['temp','Lower temperature (τ = 0.9)'],['cfg','Guidance (w = 2)']].forEach(([k,t])=>{g.fillStyle=K('--ink');g.fillText(t,0,y+lab/2);y+=lab;g.drawImage(gImg[k],0,y,W,mh);y+=mh+gp});g.textBaseline='alphabetic';
+ const sx=Math.round(gSplit*W),my=y+lab;
+ g.font='600 13px Inter,sans-serif';g.textBaseline='middle';g.fillStyle=K('--ink');g.textAlign='left';g.fillText('← Guidance (w = 2)',0,y+lab/2);g.textAlign='right';g.fillText('Lower temperature (τ = 0.9) →',W,y+lab/2);g.textAlign='left';
+ g.drawImage(gImg.temp,0,my,W,mh);g.save();g.beginPath();g.rect(0,my,sx,mh);g.clip();g.drawImage(gImg.cfg,0,my,W,mh);g.restore();
+ g.fillStyle=K('--bg');g.fillRect(sx-1.5,my,3,mh);g.fillStyle=K('--ink');g.fillRect(sx-.75,my,1.5,mh);
+ const cy=my+mh/2;g.beginPath();g.arc(sx,cy,13,0,2*Math.PI);g.fillStyle=K('--bg');g.fill();g.lineWidth=1.5;g.strokeStyle=K('--ink');g.stroke();
+ g.fillStyle=K('--ink');g.beginPath();g.moveTo(sx-3,cy-5);g.lineTo(sx-8,cy);g.lineTo(sx-3,cy+5);g.fill();g.beginPath();g.moveTo(sx+3,cy-5);g.lineTo(sx+8,cy);g.lineTo(sx+3,cy+5);g.fill();
+ g.textBaseline='alphabetic';
  if(!gmapDraw.lg){gmapDraw.lg=1;$('#gmapLg').innerHTML=`<span>bits per value:</span><span style="display:inline-flex;align-items:center;gap:6px">added <b style="font-weight:400">−0.2</b><i style="width:180px;height:10px;margin:0;background:linear-gradient(90deg,color-mix(in srgb,var(--red) 25%,var(--bg)) 0%,var(--bg) 20%,var(--blue) 100%);border:1px solid var(--rule)"></i><b style="font-weight:400">0.8</b> removed</span>`}}
 
 let whenH=null;
