@@ -40,7 +40,7 @@ body{background:var(--bg);color:var(--ink);font:18px/1.62 Spectral,Georgia,serif
 .wide{max-width:1100px;margin:28px auto}
 header{padding-block:clamp(28px,5vw,64px) 8px}
 h1{font:600 clamp(36px,6vw,58px)/1.05 Spectral,serif;letter-spacing:-.02em;margin:0 0 14px}
-.nz{display:inline-block;color:var(--ink);cursor:default}
+.nz{display:inline-block;position:relative;color:var(--ink);cursor:default}
 .dek{font-size:21px;color:var(--mute);margin:0 0 10px;max-width:760px}
 .by{font:14px/1.4 Inter,sans-serif;color:var(--mute)}
 h2{font:600 30px/1.15 Spectral,serif;letter-spacing:-.01em;margin:64px 0 10px}
@@ -117,7 +117,7 @@ svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:v
 <header class="band"><div class="col">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px"><span></span><div class="seg ui" id="themeTog" role="group" aria-label="Colour theme"><button aria-pressed="true" data-t="auto">Auto</button><button aria-pressed="false" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></div>
 <script>(()=>{const r=document.documentElement,bs=()=>document.querySelectorAll('#themeTog button');const set=t=>{if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);bs().forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));try{localStorage.setItem('theme',t)}catch(e){}};let t='light';try{t=localStorage.getItem('theme')||'light'}catch(e){}document.addEventListener('DOMContentLoaded',()=>{bs().forEach(b=>b.onclick=()=>set(b.dataset.t));set(t)});if(document.readyState!=='loading'){bs().forEach(b=>b.onclick=()=>set(b.dataset.t));set(t)}})();</script>
-<h1>Where does the <span class="nz">noise</span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nzf" x="-10%" y="-30%" width="120%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg> go?</h1>
+<h1>Where does the <span class="nz">noise</span> go?</h1>
 <p class="dek">Measuring information in flow-matching text-to-speech: what a model leaves to chance, what the text decides, and why guidance is not a temperature.</p>
 <style>.kick{font:600 13px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:0 0 14px}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 28px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0;margin:26px 0 12px}.meta div{font:15px/1.4 Inter,sans-serif;color:var(--ink)}.meta span{display:block;font:600 11px/1.6 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.meta a{color:var(--blue)}</style>
 <div class="meta"><div><span>Author</span>Samir Sadok<br><small style="color:var(--mute)">Independent researcher</small></div><div><span>Published</span>December 2026</div><div><span>Cite</span><a href="#cite">BibTeX</a></div><div><span>Code</span><a href="#code">ttsnoise</a></div></div>
@@ -749,8 +749,25 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
 all();
 }
 </script>
-<script>(()=>{const w=document.querySelector('.nz'),d=document.querySelector('#nzf feDisplacementMap');if(!w||!d||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-let raf=0;function run(dur,S){cancelAnimationFrame(raf);const t0=performance.now();w.style.filter='url(#nzf)';
-const f=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);d.setAttribute('scale',(S*(1-e)).toFixed(2));w.style.opacity=(.25+.75*e).toFixed(3);
-if(p<1)raf=requestAnimationFrame(f);else{w.style.filter='';w.style.opacity=''}};raf=requestAnimationFrame(f);clearTimeout(run.k);run.k=setTimeout(()=>{cancelAnimationFrame(raf);d.setAttribute('scale','0');w.style.filter='';w.style.opacity=''},dur+150)}
-run(1600,26);w.addEventListener('mouseenter',()=>run(900,14))})()</script>
+<script>(()=>{const w=document.querySelector('.nz');if(!w||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+// title: a Gaussian cloud of points at the centre flows along straight paths onto the letters of "noise"
+let raf=0,cv=null,fade=0,S=null;const N=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+function setup(){w.style.transition='';w.style.color='';const cs=getComputedStyle(w),ink=cs.color,r=w.getBoundingClientRect(),d=devicePixelRatio||1,pad=Math.round(r.height*.7),W=r.width+2*pad,H=r.height+2*pad;
+ if(!cv){cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');cv.style.cssText='position:absolute;pointer-events:none';w.appendChild(cv)}
+ Object.assign(cv.style,{left:-pad+'px',top:-pad+'px',width:W+'px',height:H+'px',opacity:'1',transition:''});cv.width=Math.round(W*d);cv.height=Math.round(H*d);
+ const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const og=o.getContext('2d');og.scale(d,d);
+ og.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const txt=w.textContent,m=og.measureText(txt);
+ const fa=m.fontBoundingBoxAscent||m.actualBoundingBoxAscent,fd=m.fontBoundingBoxDescent||m.actualBoundingBoxDescent;
+ og.fillText(txt,pad,pad+(r.height-(fa+fd))/2+fa);const px=og.getImageData(0,0,o.width,o.height).data;
+ const st=Math.max(1,Math.round(parseFloat(cs.fontSize)/28))*d,T=[];
+ for(let y=0;y<o.height;y+=st)for(let x=0;x<o.width;x+=st)if(px[(y*o.width+x)*4+3]>110)T.push([x/d,y/d]);
+ const cx=pad+r.width/2,cy=pad+r.height/2;
+ S={W,H,ink,sz:Math.max(1.1,st/d*.95),g:cv.getContext('2d'),d,P:T.map(t=>({x0:cx+N()*r.width*.11,y0:cy+N()*r.height*.22,x1:t[0],y1:t[1],dl:Math.random()*.3}))};
+ S.g.setTransform(d,0,0,d,0,0);return T.length>0}
+function draw(p){const{g,W,H,P,sz,ink}=S;g.clearRect(0,0,W,H);g.fillStyle=ink;
+ for(const q of P){let s=Math.min(1,Math.max(0,(p-q.dl)/.7));s=s<.5?4*s*s*s:1-Math.pow(-2*s+2,3)/2;g.fillRect(q.x0+(q.x1-q.x0)*s-sz/2,q.y0+(q.y1-q.y0)*s-sz/2,sz,sz)}}
+function finish(){w.style.transition='color .45s';w.style.color='';cv.style.transition='opacity .45s';cv.style.opacity='0';fade=setTimeout(()=>S.g.clearRect(0,0,S.W,S.H),500)}
+function run(dur){cancelAnimationFrame(raf);clearTimeout(fade);if(!setup())return;w.style.color='transparent';const t0=performance.now();
+ const f=now=>{const p=(now-t0)/dur;draw(Math.min(1,p));if(p<1)raf=requestAnimationFrame(f);else finish()};raf=requestAnimationFrame(f)}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>run(2200));
+w.addEventListener('mouseenter',()=>run(1400))})()</script>
