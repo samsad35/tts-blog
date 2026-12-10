@@ -1,0 +1,728 @@
+<title>Where Does the Noise Go?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-learning: a calm, exact research explainer for the TTS / generative-modelling community
+   IDEA a journal article you can run: every figure is a working instrument on the same noise→speech machine
+   PICTURE the hero is the machine itself, noise flowing into three intonations, with a temperature dial
+   COLOUR white ground, ink #14110f, ultramarine for noise/temperature, vermilion for guidance, grey for real speech
+   TYPE Spectral (display + reading) with Inter for labels and controls
+   LAYOUT one 700px reading column, figures break out to 1100px; on phone everything stacks, figures keep full width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d5a66,#a3a1b3);--rule:light-dark(#e3e2ea,#262838);--line:light-dark(#9a98a8,#4a4c60);--panel:light-dark(#f6f6fa,#151726);--blue:light-dark(#1d2bd8,#7c86ff);--red:light-dark(#d9480f,#ff8a4c);--real:light-dark(#3b3943,#c9c7d6);--free:light-dark(#d6336c,#ff6b9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.62 Spectral,Georgia,serif;overflow-x:clip;margin:0}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+#toc{position:fixed;left:20px;top:50%;transform:translateY(-50%);width:168px;font:12.5px/1.35 Inter,system-ui,sans-serif;display:none;opacity:0;transition:opacity .3s;z-index:5}
+#toc.show{opacity:1}#toc a{display:block;padding:4px 0 4px 10px;border-left:2px solid var(--rule);color:var(--mute);text-decoration:none}
+#toc a:hover{color:var(--ink)}#toc a.on{color:var(--ink);border-left-color:var(--blue)}
+@media(min-width:1480px){#toc{display:block}}@media print{#toc{display:none!important}}
+.col{max-width:820px;margin:0 auto}
+.algo{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:0 0 8px;margin:24px 0;font:13.5px/1.55 Inter,system-ui,sans-serif;color:var(--ink)}
+.algo .ah{padding:7px 0 6px;border-bottom:1px solid var(--ink);font-weight:500}.algo .ah span{font-weight:700;margin-right:6px}
+.algo .io{padding:2px 0;font-size:13px}.algo .ah+.io{padding-top:7px}.algo .io b{font-weight:600;margin-right:6px}
+.algo ol{list-style:none;counter-reset:ln;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--rule)}
+.algo li{counter-increment:ln;position:relative;padding:2px 0 2px 26px;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+.algo li::before{content:counter(ln);position:absolute;left:0;width:16px;text-align:right;color:var(--mute);font-size:11.5px}
+.algo li.i1{padding-left:44px}.algo li.i1::after{content:"";position:absolute;left:31px;top:0;bottom:0;border-left:1px solid var(--rule)}
+.algo .k{font-weight:700}.algo .cm{color:var(--mute);font-size:12.5px;margin-left:auto}.algo .cm::before{content:"\25B7  "}
+.algo math{font-size:1.08em}.algo .note{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--mute)}
+@media(min-width:1480px){.algo{float:right;clear:right;width:270px;margin:4px -300px 14px 0}}@media(min-width:1480px){.wide{clear:right}}
+@media(min-width:1580px){.algo{width:310px;margin-right:-345px}}
+@media print{.algo{float:none;width:auto;margin:22px 0}}
+
+.wide{max-width:1100px;margin:28px auto}
+header{padding-block:clamp(28px,5vw,64px) 8px}
+h1{font:600 clamp(36px,6vw,58px)/1.05 Spectral,serif;letter-spacing:-.02em;margin:0 0 14px}
+.nz{display:inline-block;color:var(--ink);cursor:default}
+.dek{font-size:21px;color:var(--mute);margin:0 0 10px;max-width:760px}
+.by{font:14px/1.4 Inter,sans-serif;color:var(--mute)}
+h2{font:600 30px/1.15 Spectral,serif;letter-spacing:-.01em;margin:64px 0 10px}
+h3{font:600 15px/1.3 Inter,sans-serif;margin:24px 0 6px}
+p{margin:0 0 16px}
+.ui,.cap,label,button,.read{font-family:Inter,system-ui,sans-serif}
+.cap{font-size:14px;line-height:1.5;color:var(--mute);margin-top:10px}
+.cap b{color:var(--ink);font-weight:600}
+.fig{position:relative;height:420px;border-radius:6px;background:var(--panel);touch-action:none}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig.s{height:300px}.fig.m{height:340px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:12px;font-size:15px}
+.ctrl label{display:flex;align-items:center;gap:10px;font-size:15px}
+input[type=range]{width:min(320px,62vw);accent-color:var(--blue);height:28px}
+.val{font:600 15px Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:3.5em;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:500 14px Inter,sans-serif;padding:9px 14px;border:0;border-left:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:40px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{font:500 14px Inter,sans-serif;padding:9px 16px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.btn:hover,.seg button:hover{border-color:var(--ink)}.seg button:not([aria-pressed=true]):hover{background:var(--rule)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.read div{background:var(--panel);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.read b{display:block;font:600 22px/1.2 Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
+.verdict{font:600 15px Inter,sans-serif}
+.box{border-left:3px solid var(--blue);padding:4px 0 4px 16px;margin:22px 0}
+.box p:last-child{margin:0}
+details{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0;margin:18px 0;font-size:16px}
+summary{font:500 15px Inter,sans-serif;cursor:pointer}
+details math{font-size:1.05em}
+.eq{overflow-x:auto;padding:6px 0}
+.ph{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ph span{font:500 14px Inter,sans-serif;padding:6px 8px;border-radius:5px;background:var(--panel);transition:background .2s,color .2s}
+.ph span.on{background:var(--blue);color:#fff}
+.ph i{font-style:normal;width:10px}
+.bars{display:grid;gap:10px;margin-top:12px;font:14px Inter,sans-serif}
+.bars .r{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:12px;align-items:center}
+.bars .t{height:22px;border-radius:0 4px 4px 0}
+.bars .k{color:var(--mute);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font:13px Inter,sans-serif;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.takeaways{background:var(--panel);border-radius:8px;padding:22px 24px;margin:30px 0}
+.takeaways ol{margin:0;padding-left:22px}.takeaways li{margin-bottom:10px}
+details.th{border:0;border-left:3px solid var(--rule);padding:2px 0 2px 16px;margin:20px 0}
+details.th[open]{border-left-color:var(--blue);padding-bottom:8px}
+details.th summary{color:var(--blue);padding:8px 0;min-height:40px}
+details.th p{font-size:16.5px}
+.tx math{font-size:1.02em}
+cite{font-style:normal}
+cite a{font:500 12px Inter,sans-serif;color:var(--blue);text-decoration:none;vertical-align:super;margin-left:1px}
+#refs{padding-left:26px;font-size:15px;line-height:1.5}
+#refs li{margin-bottom:8px}
+#refs a{color:var(--blue)}
+#refs li:target{background:var(--panel)}
+.try{background:var(--panel);border-radius:8px;padding:14px 18px 6px;margin:18px 0;font:15px/1.55 Inter,sans-serif}
+.try .tryh,.recap span,.how span{display:block;font:600 13px Inter,sans-serif;color:var(--blue);margin-bottom:4px}
+.try ol{margin:0 0 8px;padding-left:20px}.try li{margin-bottom:6px}
+.recap{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:12px 0;margin:24px 0;font-size:18px}
+.how{font:14px/1.5 Inter,sans-serif;color:var(--mute);margin-top:10px}.how span{display:inline;margin-right:6px}
+.steps{padding-left:22px}.steps li{margin-bottom:6px}
+.defs{padding-left:20px}.defs li{margin-bottom:6px}
+.calc{border-collapse:collapse;font:15px Inter,sans-serif;margin:8px 0 18px;width:100%}.calc td{padding:7px 4px;border-bottom:1px solid var(--rule)}.calc td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bitw{background:var(--panel);border-radius:8px;padding:14px 18px;margin:6px 0 20px;font:15px Inter,sans-serif}
+.bitw label{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bitR{margin:8px 0;font-size:15px}#bitR b{font-size:20px}
+.coins{display:flex;flex-wrap:wrap;gap:6px}.coins i{width:22px;height:22px;border-radius:50%;background:var(--blue);display:inline-flex;align-items:center;justify-content:center;color:#fff;font:600 11px Inter,sans-serif;font-style:normal}
+footer{padding-block:40px 60px;font:14px/1.6 Inter,sans-serif;color:var(--mute)}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+@media(max-width:700px){body{font-size:17px}.two{grid-template-columns:1fr}.fig{height:360px}.fig.s{height:260px}h2{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.ph span{transition:none}}
+</style>
+
+<header class="band"><div class="col">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px"><span></span><div class="seg ui" id="themeTog" role="group" aria-label="Colour theme"><button aria-pressed="true" data-t="auto">Auto</button><button aria-pressed="false" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></div>
+<script>(()=>{const r=document.documentElement,bs=()=>document.querySelectorAll('#themeTog button');const set=t=>{if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);bs().forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));try{localStorage.setItem('theme',t)}catch(e){}};let t='light';try{t=localStorage.getItem('theme')||'light'}catch(e){}document.addEventListener('DOMContentLoaded',()=>{bs().forEach(b=>b.onclick=()=>set(b.dataset.t));set(t)});if(document.readyState!=='loading'){bs().forEach(b=>b.onclick=()=>set(b.dataset.t));set(t)}})();</script>
+<h1>Where does the <span class="nz">noise</span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nzf" x="-10%" y="-30%" width="120%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg> go?</h1>
+<p class="dek">Measuring information in flow-matching text-to-speech: what a model leaves to chance, what the text decides, and why guidance is not a temperature.</p>
+<style>.kick{font:600 13px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:0 0 14px}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 28px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 0;margin:26px 0 12px}.meta div{font:15px/1.4 Inter,sans-serif;color:var(--ink)}.meta span{display:block;font:600 11px/1.6 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.meta a{color:var(--blue)}</style>
+<div class="meta"><div><span>Author</span>Samir Sadok<br><small style="color:var(--mute)">Independent researcher</small></div><div><span>Published</span>December 2026</div><div><span>Cite</span><a href="#cite">BibTeX</a></div></div>
+
+</div></header>
+<section class="band"><div class="col">
+<style>.hook{background:var(--panel);border-radius:10px;padding:20px 22px;margin:4px 0 8px}.hook .bt{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.hook .bt button{font:500 14px Inter,sans-serif;min-height:42px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}.hook .bt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.hook p{margin:0}</style>
+<div class="hook"><p style="font:600 18px/1.4 Inter,sans-serif">Same text. Same voice. Three takes.</p>
+<div class="bt" id="hookB"><button aria-pressed="false" data-f="audio/u1_w2_t1_0.mp3">▶ Take 1</button><button aria-pressed="false" data-f="audio/u1_w2_t1_1.mp3">▶ Take 2</button><button aria-pressed="false" data-f="audio/u1_w2_t1_2.mp3">▶ Take 3</button></div>
+<p class="cap" style="margin-top:6px">F5-TTS, default settings, reading “He recognized their speech collectively before he distinguished their faces.” in the voice of a speaker it never saw.</p></div>
+<p>Nothing changed between these three takes except a handful of random numbers, the <b>noise</b> the model starts from. Listen closely: the melody and the rhythm differ a little, the words do not. That difference is the model's freedom. This post follows the noise through the model and asks where it goes: where in the sound it ends up, when it is spent, what takes it away, and whether the model keeps the right amount of it.</p>
+<script>(()=>{const a=new Audio();let cur=null;a.onended=()=>{if(cur)cur.setAttribute('aria-pressed','false');cur=null};document.getElementById('hookB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(cur===b){a.pause();b.setAttribute('aria-pressed','false');cur=null;return}if(cur)cur.setAttribute('aria-pressed','false');a.src=b.dataset.f;a.play();b.setAttribute('aria-pressed','true');cur=b})})();</script>
+</div></section>
+
+
+<section class="band">
+<div class="wide">
+<div class="fig" id="hero"><canvas></canvas></div>
+<div class="ctrl"><label for="tauH">Temperature τ <input type="range" id="tauH" min="0.3" max="1.5" step="0.01" value="1"></label><span class="val" id="tauHv">1.00</span><span class="verdict" id="heroV"></span><button class="btn" id="heroPlay">Pause</button></div>
+<p class="cap"><b>Toy model, exact.</b> Each line is one sample: Gaussian noise on the left (t = 0) is carried by a learned velocity field to an output on the right (t = 1). The output has three plausible values, like three intonations of one sentence. Grey dashes show real speech. Here the model behaves like guided F5-TTS: at τ = 1 it is not varied enough, and real speech needs more noise. Move τ to scale the noise and watch the spread of the outputs follow.</p>
+
+</div>
+<div class="col">
+<p>A sentence can be spoken in countless ways. A text-to-speech model must therefore produce a <em>distribution</em> of utterances, and two questions follow: how much of the output does the text actually decide, and is the model as varied as real speech, no more and no less?</p>
+<p>Modern decoders such as Matcha-TTS<cite data-k="mehta2024matcha"></cite>, Voicebox<cite data-k="le2023voicebox"></cite>, E2 TTS<cite data-k="eskimez2024e2"></cite> and F5-TTS<cite data-k="chen2024f5"></cite> answer with <b>flow matching</b><cite data-k="lipman2023flow,liu2023rectified,albergo2023building"></cite>: they turn Gaussian noise into a mel-spectrogram by following a learned velocity field, exactly as in the figure above. Practitioners turn two knobs, the noise <b>temperature</b> τ and the <b>guidance</b> weight w, and judge the result with perceptual scores. This post shows that the same machine can be read in <b>bits</b>, and what that reveals.</p>
+<details class="th"><summary>Go deeper: flow matching in three equations</summary><p>Draw noise and data, and join them by a straight line:</p><div class="eq" data-tex="\mathbf{x}_t=(1-t)\,\mathbf{x}_0+t\,\mathbf{x}_1,\qquad \mathbf{x}_0\sim\mathcal N(0,I),\ \mathbf{x}_1\sim p_{\text{data}}(\cdot\mid c)"></div><p>Train a network to predict the direction of that line, given only the point on it:</p><div class="eq" data-tex="\mathcal L(\theta)=\mathbb E\,\big\lVert \mathbf v_\theta(\mathbf x_t,t\mid c)-(\mathbf x_1-\mathbf x_0)\big\rVert^2"></div><p>The minimizer is the <em>average</em> direction of all lines passing through a point, <span class="tx" data-tex="\mathbf v^\star(\mathbf x,t)=\mathbb E[\mathbf x_1-\mathbf x_0\mid \mathbf x_t=\mathbf x,c]"></span>. Integrating <span class="tx" data-tex="\dot{\mathbf x}_t=\mathbf v_\theta"></span> from <span class="tx" data-tex="\mathbf x_0=\tau\mathbf z"></span> then carries the noise distribution onto the data distribution<cite data-k="lipman2023flow,liu2023rectified,albergo2023building"></cite>. The temperature τ simply scales the starting noise.</p><p><b>The toy model.</b> When the data is a Gaussian <span class="tx" data-tex="\mathcal N(m,s^2)"></span>, the average direction has a closed form,</p><div class="eq" data-tex="\mathbf v^\star(x,t)=m+\frac{t s^2-(1-t)}{(1-t)^2+t^2s^2}\,(x-tm),"></div><p>and for a mixture it is the same expression averaged with the posterior weight of each component. All toy figures use this exact field, with three components; nothing is trained.</p></details>
+</div>
+</section>
+
+<section class="band"><div class="col">
+<h2>Three ideas before we start</h2>
+<p>Three ideas come back throughout the post. If you know them, skip to Section 1.</p>
+<h3>Idea 1 · From noise to speech</h3>
+<p>A TTS decoder produces a <b>mel-spectrogram</b>: time runs left to right, frequency bottom to top, and brightness is energy. A <b>vocoder</b> then turns it into audio.</p>
+<p>A <b>flow-matching</b> decoder builds the spectrogram step by step:</p>
+<ol class="steps"><li>it starts from <b>pure random noise</b>, at sampling time <b>t = 0</b>;</li><li>at each step, it moves the noise a little towards a spectrogram that fits the text;</li><li>at <b>t = 1</b>, the spectrogram is finished.</li></ol>
+<p>The starting noise is random, so the same text gives a slightly different utterance each time. <b>This variability is what we measure.</b></p>
+<h3>Idea 2 · Bits, entropy and mutual information</h3>
+<p>A probabilistic model gives a probability to every possible outcome. Once we see the real outcome, we look at the probability <b>p</b> the model had given it. The model's <b>surprise</b> is −log₂ p, counted in <b>bits</b>:</p>
+<ul class="steps"><li>p = ½ costs 1 bit, p = ¼ costs 2 bits, p = ⅛ costs 3 bits;</li><li>each time p is halved, the surprise grows by one bit.</li></ul>
+<div class="bitw" id="bet"><div style="margin:0 0 10px"><b>Try it.</b> A model hears “The birch ca…” and gives a probability to each possible ending. Pick what was actually said.</div><div class="seg ui" id="betM" role="group" aria-label="Model" style="margin:0 0 12px"><button aria-pressed="true" data-m="good">A good model</button><button aria-pressed="false" data-m="flat">A model that knows nothing</button></div><div id="betB" style="display:grid;gap:6px"></div><div id="betR" class="ui" style="margin-top:12px;min-height:44px"></div></div>
+<p>Three quantities follow from the surprise:</p>
+<ul class="steps"><li><b>Entropy</b>: the average surprise. It measures how much is left to chance.</li><li><b>Cross-entropy</b>: the average surprise of the model on <em>real</em> data. This is what a likelihood measures, and it lets us compare a model with real speech.</li><li><b>Mutual information</b>: how many bits one thing tells about another, that is, the entropy before knowing it minus the entropy after. If 8 equally likely endings shrink to 2 once we know the next letter, that letter is worth 3 − 1 = 2 bits.</li></ul>
+<p>The question of this post is: <b>how many bits of the sound does the text fix?</b> We measure it on real recordings, as the bits saved by a model that reads the text compared with a model that does not.</p>
+<details class="th"><summary>Go deeper: why “bits”, entropy, cross-entropy, and bits for a continuous signal</summary><p>Why call it bits? Because it is also the length of the message a compressor built on the model would need to write down what happened: short codes for likely outcomes, long codes for unlikely ones. A model that gives <b>real speech</b> few bits of surprise has given it a high probability: it models real speech well.</p><p><b>Entropy</b> is the average surprise, over the outcomes the source actually produces. It measures how much is left to chance. If a word can end in 8 equally likely ways, the entropy is 3 bits; if one ending is almost certain, it is close to 0. A model has its own entropy too: the average surprise of its own samples, that is, how varied its outputs are.</p><p><b>Cross-entropy</b> is the average surprise of the model on <em>real</em> data. It can never be lower than the true entropy of the data, and equals it only when the model is exactly right. The gap is what the model gets wrong. This is the quantity a likelihood measures, and it is why we can compare a model with real speech.</p><p><b>Bits for a continuous signal.</b> A spectrogram is made of real numbers, not choices among a few options, so it uses <b>differential</b> entropy. Only differences are meaningful: the absolute value depends on the units and can be negative. One rule makes the numbers readable: <b>one bit less per value means the spread of every value is halved</b>. Mutual information, being a difference, keeps its usual meaning.</p></details>
+<h3>Idea 3 · Two knobs: temperature and guidance</h3>
+<p>Two settings control the output, and both can reduce variability:</p>
+<ul class="steps"><li><b>Temperature τ</b> scales the starting noise. Less noise gives more uniform speech; more noise, more varied speech.</li><li><b>Guidance w</b> runs the model twice, with and without the text, and pushes the output further in the direction the text suggests. Speech becomes clearer and less varied.</li></ul>
+<p>Do the two reduce variability in the same way? This question runs through the post. (They do not.)</p>
+<h3>The three models</h3>
+<div style="display:grid;gap:0;border-top:1px solid var(--rule);margin:6px 0 18px"><div style="display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:16px"><b style="font:600 15px Inter,sans-serif">Matcha-TTS<cite data-k="mehta2024matcha"></cite></b><span>Small, one speaker. A separate module fixes how long each sound lasts, so its decoder only fills in the sound.</span></div><div style="display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:16px"><b style="font:600 15px Inter,sans-serif">F5-TTS<cite data-k="chen2024f5"></cite></b><span>Large, clones any voice from a few seconds. Nothing tells it the timing: it places the sounds in time itself. Uses guidance.</span></div><div style="display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:16px"><b style="font:600 15px Inter,sans-serif">CosyVoice 2<cite data-k="du2024cosyvoice2"></cite></b><span>A language model first writes speech as tokens that fix the timing; a flow-matching decoder, which we study, turns them into sound. Uses guidance.</span></div></div>
+<p class="recap"><span>In one sentence</span>A TTS decoder turns random noise into a spectrogram; we will measure, in bits, how much of the result is decided by the text and how much by the noise.</p>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>1. Run the machine backwards</h2>
+<p><b>The question.</b> Can we ask the model how likely a given recording is? For most generative models the answer is “only approximately”. For flow matching it is “exactly”, and here is why.</p>
+<aside class="algo" aria-label="Algorithm 1"><div class="ah"><span>Algorithm 1</span>Bits of a real recording, and τ*</div><div class="io"><b>Input</b>real spectrogram <span class="tx" data-tex="x_1"></span>, text <span class="tx" data-tex="c"></span>, steps <span class="tx" data-tex="n"></span></div><div class="io"><b>Output</b>cost in bits, best temperature <span class="tx" data-tex="\tau^\star"></span></div><ol><li><span class="tx" data-tex="x\leftarrow x_1,\ S\leftarrow 0,\ h\leftarrow 1/n"></span></li><li><span><span class="k">for</span> <span class="tx" data-tex="t=1,\,1-h,\,\dots,\,h"></span> <span class="k">do</span></span></li><li class="i1"><span class="tx" data-tex="S\leftarrow S+h\,\nabla\!\cdot\mathbf v(x,t\mid c)"></span><span class="cm">squeeze</span></li><li class="i1"><span class="tx" data-tex="x\leftarrow x-h\,\mathbf v(x,t\mid c)"></span><span class="cm">step back</span></li><li><span class="tx" data-tex="x_0\leftarrow x"></span><span class="cm">noise behind <span class="tx" data-tex="x_1"></span></span></li><li><span class="tx" data-tex="\text{bits}\leftarrow\frac{1}{\ln 2}\Big[\tfrac{\lVert x_0\rVert^2}{2\tau^2}+\tfrac{D}{2}\ln 2\pi\tau^2+S\Big]"></span></li><li><span class="tx" data-tex="\tau^\star\leftarrow\big(\lVert x_0\rVert^2/D\big)^{1/2}"></span><span class="cm"><span class="tx" data-tex="D"></span>: number of values</span></li></ol><p class="note">In practice: Heun steps instead of Euler, and the divergence estimated with random probes (Hutchinson) when D is large.</p></aside>
+<p>The velocity field defines a deterministic, invertible path. So we can take any spectrogram, a real recording included, and run the path <em>backwards</em> to find the exact noise that would have produced it. Along the way we record how much the flow squeezed or stretched space. Those two things give the exact probability of the recording, as for any continuous normalizing flow<cite data-k="chen2018neural,grathwohl2019ffjord"></cite>:</p>
+<div class="eq" data-tex="-\log_2 p(\mathbf{x}_1) \;=\; \underbrace{-\log_2 \mathcal{N}(\mathbf{x}_0;0,\tau^2 I)}_{\text{how unusual the noise is}} \;+\; \underbrace{\tfrac{1}{\ln 2}\int_0^1 \nabla\!\cdot\mathbf{v}\,dt}_{\text{how much the flow squeezed}}"></div>
+<p>The left-hand side is a <b>cost in bits</b>: the number of bits needed to compress the recording with the model. Probable sounds are cheap, surprising sounds are expensive. The bill has two parts: how unusual the starting noise is (noise far from the centre is rare), and how much the flow squeezed space on the way (squeezing makes the output more likely, so it lowers the bill).</p>
+<p><b>Why log₂, and why 1/ln 2?</b> A logarithm in base 2 counts in bits: an event with probability 1/2 costs 1 bit, one with probability 1/8 costs 3 bits. The noise term is a Gaussian density, so we take its log₂ directly. The squeeze term comes from the equation that says how the density changes along the flow, <span class="tx" data-tex="\tfrac{d}{dt}\ln p(\mathbf x_t)=-\nabla\!\cdot\mathbf v"></span>, which uses the natural log. Its integral is therefore in nats, and dividing by ln 2 converts it to bits (1 nat ≈ 1.44 bits).</p>
+</div>
+<div class="wide">
+<div class="fig m" id="back"><canvas></canvas></div>
+<div class="read" id="backR"></div>
+<p class="cap"><b>Toy model, exact.</b> Drag the handle (or tap anywhere in the figure) to choose an output. The orange path is the backward integration to the noise. The bill adds the cost of that noise to the squeezing accumulated along the path; it matches the true density to the second decimal. In a real model the same computation runs in 8,000 dimensions, with the divergence estimated by Hutchinson's trick<cite data-k="hutchinson1989stochastic"></cite>.</p>
+
+</div>
+<div class="col"><p class="recap"><span>In one sentence</span>Running the model backwards turns any recording into a number of bits, its exact surprise under the model, and that one number is what the rest of the post builds on.</p>
+<details class="th"><summary>Go deeper: why the likelihood is exact, and how to compute it in 8,000 dimensions</summary><p><b>Change of variables in continuous time.</b> Probability mass is conserved as it flows, <span class="tx" data-tex="\partial_t p_t+\nabla\!\cdot(p_t\mathbf v)=0"></span>. Following one trajectory, this becomes an ordinary differential equation for its log-density<cite data-k="chen2018neural"></cite>:</p><div class="eq" data-tex="\frac{d}{dt}\log p_t(\mathbf x_t)=-\nabla\!\cdot\mathbf v(\mathbf x_t,t)\quad\Longrightarrow\quad \log p_1(\mathbf x_1)=\log p_0(\mathbf x_0)-\int_0^1\nabla\!\cdot\mathbf v\,dt"></div><p>Where the flow converges (negative divergence), probability piles up and the density rises; where it diverges, the density drops. No approximation is involved besides the ODE solver.</p><p><b>Hutchinson's trick.</b> The divergence is the trace of the Jacobian, which would cost one backward pass per dimension (D ≈ 8,000 per second of mel). Instead, for a random vector ε of ±1 entries<cite data-k="hutchinson1989stochastic,grathwohl2019ffjord"></cite>,</p><div class="eq" data-tex="\nabla\!\cdot\mathbf v=\operatorname{tr}J=\mathbb E_{\boldsymbol\epsilon}\big[\boldsymbol\epsilon^{\top}J\boldsymbol\epsilon\big],"></div><p>which costs a single vector–Jacobian product. The estimator is unbiased <em>element by element</em>, since <span class="tx" data-tex="\mathbb E[\epsilon_i(\boldsymbol\epsilon^{\top}J)_i]=J_{ii}"></span>; leaving the terms unsummed gives the uncertainty map of Section 2. It shows where the flow contracts or expands space; it is not a chain-rule decomposition of entropy.</p><p><b>Accuracy.</b> We integrate with Heun's method (32 steps). Integrating a sample forward and back agrees within 0.02 bit per value. With Euler's method the round trip is off by 0.17 bit for F5-TTS, larger than some of the effects we measure. Results are reported in bits per mel value: divide <span class="tx" data-tex="-\log p"></span> by <span class="tx" data-tex="D\ln 2"></span>.</p></details>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>2. Where does the freedom go?</h2>
+<p><b>The question.</b> The bill from Section 1 is a total for the whole utterance. Where in the spectrogram is it spent?</p>
+<p>The bill can be split cell by cell over the spectrogram. The result is a map of where the model is certain, because the text pinned the outcome down, and where it is free to improvise.</p>
+<p>These are <em>differential</em> bits (Idea 2): only comparisons carry meaning, and a darker cell is freer than a lighter one.</p>
+</div>
+<div class="wide">
+<div class="seg ui" id="mapTog" role="group" aria-label="Map view"><button aria-pressed="true" data-v="map">Uncertainty map</button><button aria-pressed="false" data-v="mel">Spectrogram</button></div>
+<div class="fig" id="mmap" style="margin-top:10px;height:380px"><canvas></canvas></div>
+<div class="ctrl ui" style="justify-content:space-between"><span id="mapR" class="cap" style="margin:0">Hover or tap the map to read a frame.</span><span class="lg"><span><i style="background:var(--blue)"></i>fixed by the text</span><span><i style="background:var(--free)"></i>left to chance</span></span></div>
+<div class="how"><span>How to read the figure</span>Time runs left to right (about 2.9 s), frequency bottom to top. <b>Blue</b> cells are nearly decided by the text: the model would draw almost the same values every time. <b>Red</b> cells are where the noise decides: different samples would differ there.</div>
+<p class="cap"><b>Matcha-TTS, real model.</b> “The birch canoe slid on the smooth planks.” Bottom strip: total per frame (higher = more freedom). Average over 128 samples. Values are differential bits, meaningful only relative to each other.</p>
+</div>
+<div class="col">
+<p>The pattern is striking. <b>Voiced harmonics</b>, the stripes that make vowels and give speech its pitch, are the most constrained parts of the signal. <b>Silences, fricatives and the high bands</b> of unvoiced sounds carry most of the model's freedom. The text decides the sounds; the noise decides the texture.</p>
+<p class="recap"><span>In one sentence</span>The model is certain about the parts of speech that carry the words, and improvises the noise-like parts.</p>
+<details class="th"><summary>Go deeper: entropy, and what “bits” mean for a continuous signal</summary><p>Averaging the bill over the model's own samples gives its conditional entropy, the average surprise:</p><div class="eq" data-tex="h_\theta(X\mid c)=\mathbb E_{\mathbf x\sim p_\theta}\big[-\log_2 p_\theta(\mathbf x\mid c)\big]"></div><p>For continuous signals this is a <em>differential</em> entropy: it can be negative and it depends on units. Multiplying every mel value by s shifts it by <span class="tx" data-tex="\log_2 s"></span> bits per value. Absolute values are therefore meaningless; only <b>differences</b> under the same representation are, such as temperature against temperature, guidance against none, text against none, model against real speech. A difference of one bit per value means, for a Gaussian, that every value's typical spread is halved.</p><p><b>Temperature elasticity.</b> If the flow were linear, doubling τ would add exactly one bit per value. We measure the actual slope,</p><div class="eq" data-tex="\kappa(\tau)=\frac1D\,\frac{dh^\tau}{d\log_2\tau},"></div><p>which rises from 1.03 to 1.55 for Matcha-TTS between τ = 0.2 and 1.2: noise drawn far from the centre lands where the flow stretches more. Without guidance, F5-TTS goes from 1.3 to 2.4; with guidance it stays near 1.25. Scaling the noise is thus only a pseudo-temperature<cite data-k="xu2026tsr"></cite>. For one-step flows the divergence is tied to the posterior covariance<cite data-k="xing2026uncertainty"></cite>, which suggests reading the map as a posterior-uncertainty map; we leave that link open for multi-step sampling.</p></details>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>3. What is decided first?</h2>
+<p><b>The question.</b> Sampling goes from t = 0 (noise) to t = 1 (speech). At what moment does the model commit to the melody, the loudness, the timbre?</p>
+<p>We test it on a generated spectrogram in three steps:</p>
+<ol class="steps"><li><b>Cover.</b> Take a finished sample and add noise back, to bring it to time t.</li><li><b>Redo.</b> Let the model finish it again from t, several times.</li><li><b>Compare.</b> Measure how much an attribute (pitch, energy…) changed, relative to the change between two unrelated samples.</li></ol>
+<p>A ratio of 1 means the attribute is still completely open at time t; 0 means it was already fixed.</p>
+</div>
+<div class="wide">
+<div class="ctrl" style="margin:0 0 14px"><div class="seg ui" id="cmTog" role="group" aria-label="Model"><button aria-pressed="true" data-v="matcha">Matcha-TTS</button><button aria-pressed="false" data-v="f5">F5-TTS</button><button aria-pressed="false" data-v="f5g">F5-TTS + guidance</button><button aria-pressed="false" data-v="cosy">CosyVoice 2</button><button aria-pressed="false" data-v="cosyg">CosyVoice 2 + guidance</button></div><label for="tC">Sampling time t <input type="range" id="tC" min="0" max="1" step="0.005" value="0.2"></label><span class="val" id="tCv">0.20</span></div>
+<div class="two">
+<div><div class="fig s" id="commit"><svg></svg></div></div>
+<div><div class="bars" id="commitB"></div>
+<p class="cap" style="margin-top:14px">Left: how open each attribute still is (1 = open, 0 = decided) at each sampling time. Right: how much of it is decided at the time you pick.</p><p class="cap" id="cmCap"><b>Matcha-TTS</b> (durations given), 12 sentences × 6 regenerations. Pitch is half-decided first, at t = 0.19 (signal still about −12 dB below the noise), before energy (0.28), envelope (0.33) and fine detail (0.39).</p><p class="cap">Real models, same five attributes for every model; every curve starts fully open (1) at t = 0. For Matcha-TTS the timing is given by a separate duration model, and for CosyVoice 2 by its speech tokens, so it is decided before sampling starts (dashed line at 0). F5-TTS decides about ten times earlier than Matcha-TTS, so its time axis is zoomed to 0–0.3.</p></div>
+</div>
+</div>
+<div class="col">
+<p><b>Matcha-TTS</b> receives the duration of every sound from a separate module, so the first thing its decoder settles is the <b>melody</b>, in the first fifth of sampling. <b>F5-TTS</b> receives the text without alignment and must place the sounds in time itself, so the first thing it settles is the <b>timing</b>; pitch follows and is 94% decided by t = 0.1. In both models the fine detail comes last.</p>
+<p>You can watch F5-TTS place the sounds. At every step, the model holds a current guess of the finished spectrogram. Move t below and compare three samples of the same sentence.</p>
+</div>
+<div class="wide">
+<div class="ctrl" style="margin:0 0 14px"><label for="tW">Sampling time t <input type="range" id="tW" min="0" max="11" step="1" value="0"></label><span class="val" id="tWv">0.00</span></div>
+<div class="fig" id="watch" style="height:390px"><canvas></canvas></div>
+<div class="ctrl ui" id="wtPlay"><span>Listen to the guess at this t:</span><button class="btn" data-s="0">Sample 1</button><button class="btn" data-s="1">Sample 2</button><button class="btn" data-s="2">Sample 3</button></div>
+<div class="how"><span>How to read the figure</span>Three samples of the same sentence, started from three different noises. Each panel is the model's current guess of the finished spectrogram at time t (time left to right, frequency bottom to top). What already looks the same in the three panels is decided; what still differs is open.</div>
+<p class="cap" id="wtCap"></p>
+</div>
+<div class="col">
+<p>The rule is therefore: <b>the flow decides first what its conditioning leaves most open</b>. We tested this prediction on a third model, <b>CosyVoice 2</b>, whose speech tokens already fix the timing before its flow-matching decoder<cite data-k="du2024cosyvoice2"></cite> runs. As predicted, that decoder settles the melody first: pitch is half-decided at t ≈ 0.05, ahead of the envelope in 36 of 37 sentences.</p>
+<details class="th"><summary>Go deeper: two more observations</summary><p>The fine detail coming last is in line with the coarse-to-fine formation of spectra seen in earlier work<cite data-k="pandey2026harmonizing"></cite>. F5-TTS decides everything earlier than the others, consistent with a sampling schedule that spends more steps near t = 0<cite data-k="chen2024f5"></cite>.</p></details>
+<p class="recap"><span>In one sentence</span>The flow first settles what nobody told it: the melody when the timing is given (Matcha, CosyVoice 2), the timing when it is not (F5); the fine detail always comes last.</p>
+<details class="th"><summary>Go deeper: the renoise-and-regenerate channel</summary><p>Take a finished sample <span class="tx" data-tex="\mathbf x_1"></span> and push it back to time t along the training path, with fresh noise:</p><div class="eq" data-tex="\mathbf x_t=(1-t)\,\mathbf z\prime+t\,\mathbf x_1,\qquad \mathrm{SNR}(t)=\frac{t^2}{(1-t)^2}"></div><p>Integrating the ODE from t to 1 gives a regenerated <span class="tx" data-tex="\mathbf x_1\prime"></span>. Because <span class="tx" data-tex="\mathbf x_t"></span> has exactly the marginal distribution the model expects at time t, this kernel preserves the model distribution: it is a Gaussian channel inside the model. For an attribute f we measure the residual ratio</p><div class="eq" data-tex="r_f(t)=\frac{\mathbb E\lVert f(\mathbf x_1\prime)-f(\mathbf x_1)\rVert^2}{\mathbb E\lVert f(\mathbf x_1\prime\prime)-f(\mathbf x_1)\rVert^2},"></div><p>with <span class="tx" data-tex="\mathbf x_1\prime\prime"></span> an independent sample. If <span class="tx" data-tex="f(\mathbf x_1)"></span> and <span class="tx" data-tex="f(\mathbf x_1\prime)"></span> are jointly Gaussian and exchangeable with correlation ρ, then <span class="tx" data-tex="r_f=1-\rho"></span> and the information shared through the channel is</p><div class="eq" data-tex="I_f(t)\approx-\tfrac12\log_2\!\big(r_f(t)\,(2-r_f(t))\big)\ \text{bits per value},"></div><p>bounded by <span class="tx" data-tex="I(\mathbf x_1;\mathbf x_t)"></span> (data-processing inequality). Pitch commits at low SNR, much like the early symmetry breaking described for image diffusion<cite data-k="raya2023spontaneous,biroli2024dynamical"></cite>.</p></details>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>4. How many bits is a text?</h2>
+<p>So far we have followed the freedom in space and in time. Now we ask who takes it away. Two things shrink what the model leaves to chance: the text it reads, and guidance. We start with the text.</p>
+<p><b>The question.</b> How much does knowing the text actually tell the model about the sound?</p>
+<p>F5-TTS was trained with the text sometimes hidden, so one network gives two models: with the text and without. Compress a real recording with each: the bits saved by knowing the text are the information the text carries about the sound.</p>
+<div class="eq" data-tex="\hat I(X;\text{text})=\mathbb{E}_{\text{real}}\big[\log_2 p(\mathbf{x}\mid\text{text})-\log_2 p(\mathbf{x})\big]"></div>
+<p>The saving is tiny per value, 0.0053 bit, but a mel-spectrogram has about 9,400 values per second. In total the text fixes about <b>49 bits per second</b>. Our test sentences contain 10.7 phonemes per second, so that is about <b>4.7 bits per phoneme</b>, just under the 5.3 bits needed to pick one of the 39 English phonemes at random. The text tells the decoder, roughly, which phoneme comes next. The order of magnitude matches the information rate of spoken language, about 39 bits per second across 17 languages<cite data-k="coupe2019information"></cite>.</p>
+<div class="scroll"><table class="calc"><tr><td>Bits saved per mel value</td><td>0.0053</td></tr><tr><td>× mel values per second (100 bands × 93.75 frames)</td><td>9,375</td></tr><tr><td>= bits per second</td><td><b>≈ 49</b></td></tr><tr><td>÷ phonemes per second in our test sentences</td><td>10.7</td></tr><tr><td>= bits per phoneme</td><td><b>≈ 4.7</b></td></tr></table></div>
+<p><b>And the voice?</b> The right voice prompt is worth about as much as the text: about <b>47 bits per second</b> (34 of 38 speakers).</p>
+<details class="th"><summary>Go deeper: how the voice is measured</summary><p>The same measurement works for the voice prompt, with one precaution. Any voice prompt shifts F5-TTS's likelihoods a little, by an amount that depends on the prompt's length, so we compare prompts of the same length: four seconds of the right speaker against four seconds of another speaker. The right voice saves 0.0050 bit per value, about <b>47 bits per second</b>, for 34 of 38 speakers. Knowing <em>whose</em> voice it is is worth about as much as knowing what is said. This is the gain of the right voice over an arbitrary one; the total information of a voice cannot be measured this way.</p></details>
+</div>
+<div class="col"><details class="th"><summary>Go deeper: why the saving in bits is a mutual information</summary><p>By definition, the information shared by speech X and text T is the average log-ratio of the conditional to the marginal density:</p><div class="eq" data-tex="I(X;T)=h(X)-h(X\mid T)=\mathbb E_{p(\mathbf x,t)}\big[\log_2 p(\mathbf x\mid t)-\log_2 p(\mathbf x)\big]"></div><p>We replace the unknown densities by the model's two heads and average over real pairs. Each NLL is the true entropy plus a modelling error, so</p><div class="eq" data-tex="\hat I=\underbrace{\big(h(X)+\mathrm{KL}_1\big)}_{\text{NLL without text}}-\underbrace{\big(h(X\mid T)+\mathrm{KL}_2\big)}_{\text{NLL with text}}=I(X;T)+\mathrm{KL}_1-\mathrm{KL}_2 ."></div><p>The estimate is consistent when both heads are good models, but it is not a bound; variational bounds<cite data-k="poole2019variational,belghazi2018mine"></cite> and flow-matching estimators<cite data-k="butakov2025fmmi"></cite> are alternatives. A related line of work links diffusion likelihoods to mutual information<cite data-k="kong2023information"></cite>.</p><p><b>Common random numbers.</b> The two heads differ by only 0.005 bit per value, about the size of Hutchinson's noise. Using the <em>same</em> random probes for both heads makes that noise cancel in the difference; without it the measurement fails. The saving is then positive for all 37 speakers (95% CI 0.0049–0.0056).</p><p><b>Units and ceiling.</b> <span class="tx" data-tex="0.0053\times100\ \text{bands}\times93.75\ \text{frames/s}\approx49.7"></span> bits per second. Since <span class="tx" data-tex="I(X;T)\le H(T)"></span>, this is at most the information in the text itself, as far as the model can tell; for intelligible speech <span class="tx" data-tex="H(T\mid X)\approx0"></span> and the two nearly coincide. Choosing one of 39 phonemes uniformly costs <span class="tx" data-tex="\log_2 39\approx5.3"></span> bits; real phoneme sequences are more predictable, so 4.7 bits per phoneme reflects the information the model <em>uses</em>, not a linguistic constant. For the voice prompt, the voice-free head cannot serve as the reference: any prompt shifts the likelihood by an amount that grows with its length, which would give an impossible negative value. Comparing the right speaker with another speaker, at the same prompt length, cancels that shift; it measures the gain of the right voice over an arbitrary one, not the total information of a voice.</p></details></div>
+<div class="col"><p><b>Word by word.</b> We can also see where those bits land: the same comparison, done one word at a time on a real recording, gives the bits the text fixes on each word. Words with more sounds get more bits, about 3 bits per sound inside words (the 4.7 above also counts the bits that fall between words): “Carpaccio” gets about 27, “at” almost none. As a check, with the transcript of another sentence the words lose their bits.</p></div>
+<div class="wide">
+<div class="ctrl" style="margin-top:0;gap:10px;flex-wrap:wrap"><div class="seg ui" id="wbSel" role="group" aria-label="Sentence"><button aria-pressed="true" data-i="0">Carpaccio</button><button aria-pressed="false" data-i="1">Their faces</button><button aria-pressed="false" data-i="2">Forty-eight hours</button><button aria-pressed="false" data-i="3">The raft</button></div><div class="seg ui" id="wbTx" role="group" aria-label="Transcript"><button aria-pressed="true" data-v="bits">Right transcript</button><button aria-pressed="false" data-v="wrong">Another sentence's transcript</button></div></div>
+<div class="fig" id="wb" style="margin-top:10px;height:330px;cursor:pointer"><canvas></canvas></div>
+<div class="ctrl"><button class="btn" id="wbPlay">Play the sentence</button><span class="read ui" id="wbR" style="margin:0">Hover or tap a word to read it; click to hear it.</span></div>
+<p class="cap"><b>F5-TTS, real recordings</b> (LibriTTS-R, voices unseen in training). Top: bits the text fixes on each word. Bottom: the recording. Click a word to hear it; switch to another sentence's transcript to see the bits vanish.</p>
+</div>
+<div class="col"><details class="th"><summary>Go deeper: the maths of the word bits</summary>
+<p>Write <span class="tx" data-tex="x"></span> for the real recording (its spectrogram), <span class="tx" data-tex="y"></span> for its transcript, <span class="tx" data-tex="y'"></span> for the transcript of another sentence and <span class="tx" data-tex="\varnothing"></span> for no text (the voice prompt is always given). For a given text, the model puts a cost in bits on the recording, computed exactly by running the flow backwards:</p>
+<div class="eq" data-tex="\ell(x;y)=-\log_2 p(x\mid y)"></div>
+<p><b>Per value, then per word.</b> We split this cost over the values <span class="tx" data-tex="i"></span> of the spectrogram, <span class="tx" data-tex="\ell(x;y)=\sum_i \ell_i(x;y)"></span>: the noise term splits naturally, the squeeze term with the random probes of the Hutchinson estimator (an attribution, not a chain rule). A forced aligner gives the frames <span class="tx" data-tex="F_w"></span> of each word <span class="tx" data-tex="w"></span>. The two numbers shown for a word are</p>
+<div class="eq" data-tex="\text{bits}(w)=\sum_{i\in F_w}\big[\ell_i(x;\varnothing)-\ell_i(x;y)\big],\qquad \text{bits}'(w)=\sum_{i\in F_w}\big[\ell_i(x;\varnothing)-\ell_i(x;y')\big]."></div>
+<p><b>What they measure.</b> Summed over the sentence, the first is <span class="tx" data-tex="\log_2 p(x\mid y)/p(x\mid\varnothing)"></span>. The text-free model stands for the marginal <span class="tx" data-tex="p(x)"></span>, so on average this is the mutual information <span class="tx" data-tex="I(X;Y)"></span>: the bits the text gives about the sound.</p>
+<p><b>Why the wrong text gives negative bits.</b> The other transcript <span class="tx" data-tex="y'"></span> is independent of <span class="tx" data-tex="x"></span>, so for a perfect model</p>
+<div class="eq" data-tex="\mathbb E\Big[\log_2\frac{p(x\mid y')}{p(x)}\Big]=-\,\mathbb E_{y'}\,\mathrm{KL}\big(p(x)\,\big\|\,p(x\mid y')\big)\le 0 ."></div>
+<p>A text that does not match can only make the real recording less likely than no text at all. That is what we find: <b>+12.9 bits</b> per word on average with the right transcript, <b>−5.9</b> with another sentence's, and the right one wins on <b>97%</b> of words (20 sentences, 302 words). So the bits come from the match between what is written and what is said, not from having a text.</p></details></div>
+<div class="wide">
+<div class="bars" id="scale"></div>
+<p class="cap">Log scale. The rate of spoken language is the cross-linguistic estimate of Coupé et al. (2019). Guidance figure: entropy removed by w = 2 in F5-TTS.</p>
+</div>
+<div class="col"><p class="recap"><span>In one sentence</span>Of the thousands of numbers that describe each second of speech, the text pins down only about 49 bits, roughly “which phoneme comes next”; everything else is left to the voice prompt and the noise.</p>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>5. Is guidance just a lower temperature?</h2>
+<p>The text, then, decides surprisingly little. Guidance is the other force that shrinks the model's freedom, and it is a much heavier one.</p>
+<p><b>The question.</b> Guidance and a lower temperature both make speech less varied. Are they doing the same thing?</p>
+<p>To compare them, we set both to remove the <em>same total</em> variability, then look at where each removes it.</p>
+<p>Classifier-free guidance<cite data-k="ho2022cfg"></cite> at w = 2 removes about 2,500 bits per second of variability, fifty times what the text is worth. It adds no information: real recordings become <em>less</em> likely under the guided model. Lowering the temperature to τ = 0.88 removes the same total, yet the word error rate is 3.6% with guidance and about 11% with the lower temperature. The maps show why.</p>
+</div>
+<div class="wide">
+<div class="seg ui" id="gTog" role="group" aria-label="Setting"><button aria-pressed="true" data-v="temp">Lower temperature (τ = 0.9)</button><button aria-pressed="false" data-v="cfg">Guidance (w = 2)</button></div>
+<div class="fig" id="gmap" style="margin-top:10px;height:360px"><canvas></canvas></div>
+
+<p class="cap"><b>F5-TTS, real model</b>, one LibriTTS-R sentence. Top: the real recording and its frame type (dark: voiced, mid: unvoiced, light: silence). Bottom: variability removed relative to the unguided model at τ = 1, in bits per value (blue: removed, orange: added). Each setting is averaged over 64 samples, each aligned in time to the real recording, since guidance changes F5's timing; maps are lightly smoothed. Two halves of the samples agree at r ≈ 0.8.</p>
+<div class="bars" id="regions"></div>
+<p class="cap"><b>All 20 test speakers × 2 samples.</b> Bits per value removed, by frame type and frequency band (low: bands 0–32, mid: 33–65, high: 66–99).</p>
+</div>
+<div class="col">
+<p>Across all 20 speakers, temperature removes variability everywhere, most of all in high frequencies, silences and unvoiced sounds. Guidance concentrates on <b>voiced frames in the low and mid frequencies</b>, where it removes 1.5× and 1.1× as much: 76% of what it removes sits in voiced frames, against 68% for temperature (19 of 20 sentences). These regions hold the harmonics and formants that make phonemes intelligible, and also the pitch: at equal total, guidance leaves a third less pitch variation. <b>Guidance buys intelligibility partly with prosody.</b></p>
+<p class="recap"><span>In one sentence</span>Guidance is not a softer temperature: it targets the parts of the spectrogram that carry the words, which makes speech far more intelligible and also flattens its melody.</p>
+<details class="th"><summary>Go deeper: what guidance does to the distribution</summary><p>Guidance extrapolates from the unconditional velocity towards the conditional one:</p><div class="eq" data-tex="\mathbf v_w=\mathbf v_c+w(\mathbf v_c-\mathbf v_u)=(1+w)\,\mathbf v_c-w\,\mathbf v_u"></div><p>In score-based diffusion this corresponds to sampling from a sharpened distribution<cite data-k="ho2022cfg"></cite>,</p><div class="eq" data-tex="p_w(\mathbf x\mid c)\ \propto\ p(\mathbf x\mid c)^{1+w}\,p(\mathbf x)^{-w}\ \propto\ p(\mathbf x\mid c)\,p(c\mid\mathbf x)^{w},"></div><p>which favours outputs where the condition is most <em>recognisable</em>, where <span class="tx" data-tex="p(c\mid\mathbf x)"></span> is high. For deterministic flows this is only an approximation; guidance also displaces the mean and contracts volume locally<cite data-k="peng2026cfg"></cite>, and our estimator measures that contraction directly, cell by cell.</p><p>The text is recognisable from the harmonics and formants of voiced sounds, so that is where guidance contracts most, as the maps show. Temperature knows nothing about the condition: it contracts everywhere, most in the noise-like parts where the flow stretches most.</p><p><b>Equivalent temperature.</b> We find <span class="tx" data-tex="\tau_{\text{eq}}"></span> such that the unguided model at <span class="tx" data-tex="\tau_{\text{eq}}"></span> has the same entropy as the guided model at τ = 1, by interpolating a grid of temperatures: <span class="tx" data-tex="\tau_{\text{eq}}=0.88"></span>. At w = 2, guidance removes 0.27 bit per value (about 2,500 bits per second) and raises the NLL of real speech by 0.16 bit per value. Voiced frames account for 75.5% of the bits removed by guidance and 68.4% for temperature (difference +7.1 points, 95% CI 4.7–9.5).</p></details>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>6. Is the model as varied as real speech?</h2>
+<p>We now know where the freedom goes, when it is spent, and what takes it away. One question remains: after all this, does the model keep the <em>right amount</em> of it?</p>
+<p><b>The question.</b> Does the model vary as much as real speech does? A model that varies too little sounds monotone; one that varies too much sounds erratic. We can now answer with a single number.</p>
+<ol class="steps"><li><b>What the model draws.</b> At τ = 1 the starting noise has size 1.</li><li><b>Run real speech backwards.</b> Each real recording gives back the noise that would have produced it.</li><li><b>Measure the size of those noises.</b> If they are smaller than 1, real speech lives in a tighter region than the one the model samples from.</li></ol>
+<p>Run many real recordings backwards. If the model were perfectly calibrated, the noises we recover would look exactly like the noise it draws: a standard Gaussian of size 1. Their actual size is a single number, the <b>best temperature</b>:</p>
+<div class="eq" data-tex="\tau^\star=\sqrt{\frac{\sum_i \lVert \mathbf{x}_0^{(i)}\rVert^2}{\sum_i D_i}}"></div>
+<p>It is the temperature that makes real speech most likely, in closed form, from one backward pass per recording. Note that τ* is not the temperature the model uses: it is the temperature that real speech asks for.</p>
+<div class="box"><p><b>τ* &lt; 1</b>: real speech maps to smaller noise than the model draws, so at τ = 1 the model is <b>too varied</b>. <b>τ* &gt; 1</b>: real speech needs more noise, so the model is <b>not varied enough</b>.</p></div>
+<details class="th"><summary>Go deeper: deriving τ* and the cross-entropy bound</summary><p>Run a recording backwards once: it gives its noise <span class="tx" data-tex="\mathbf x_0"></span> and the divergence integral δ. Neither depends on τ, because the ODE does not. Only the Gaussian term does:</p><div class="eq" data-tex="\log p^\tau_\theta(\mathbf x_1)=-\frac{\lVert\mathbf x_0\rVert^2}{2\tau^2}-D\ln\tau-\frac D2\ln 2\pi+\delta"></div><p>Setting the derivative to zero over a corpus, <span class="tx" data-tex="\sum_i\lVert\mathbf x_0^{(i)}\rVert^2/\tau^3=\sum_i D_i/\tau"></span>, gives the closed form above. No sampling and no search: one backward pass per recording.</p><p><b>A second, independent check.</b> The average surprise of real speech (its negative log-likelihood, NLL) is never below the true entropy of speech:</p><div class="eq" data-tex="\text{NLL}=\mathbb E_{\text{real}}[-\log_2 p_\theta]=h_{\text{real}}+D_{\mathrm{KL}}(p_{\text{real}}\,\Vert\,p_\theta)\ \ge\ h_{\text{real}}"></div><p>So if the model's own entropy exceeds the NLL, the model is provably more uncertain than real speech. For Matcha-TTS the gap is 0.10 bit per value on 99 of 100 utterances, and the elasticity predicts what τ* should remove: <span class="tx" data-tex="\kappa\log_2\tau^\star\approx1.46\times\log_2 0.954\approx-0.10"></span>. The two measurements agree.</p><p><b>Limits.</b> τ* is one number: it calibrates the total spread, not where the spread goes. It concerns variability within a fixed alignment for Matcha-TTS, whose durations are deterministic; real recordings are aligned with monotonic alignment search<cite data-k="kim2020glowtts"></cite>. For F5-TTS, which fills in a target after a voice prompt, we freeze the prompt's trajectory from one native run so that the target has its own ODE.</p><p><b>Spread or offset?</b> A large recovered noise has two possible causes, since <span class="tx" data-tex="\mathbb E\lVert\mathbf x_0\rVert^2=\lVert\mathbb E\,\mathbf x_0\rVert^2+\operatorname{tr}\operatorname{Cov}(\mathbf x_0)"></span>. The model may be too narrow, so real speech spreads wider than its samples; or a recording may sit off to the side of what the model expects, so its noise is shifted rather than spread. τ* adds the two together. Read as a calibration, it assumes the offset is small, which is plausible for in-domain speech; read as an out-of-domain detector, it does not need to tell them apart: either cause makes the jump.</p></details>
+</div>
+<div class="wide">
+<div class="fig" id="tau"><canvas></canvas></div>
+<div class="ctrl"><label for="tT">Temperature τ <input type="range" id="tT" min="0.6" max="1.4" step="0.01" value="1"></label><span class="val" id="tTv">1.00</span><button class="btn" id="tStar">Set τ = τ*</button><button class="btn" id="tOne">Reset to 1</button></div>
+<div class="read" id="tauR"></div>
+
+<p class="cap"><b>Toy model, exact.</b> Move the temperature: the blue curve on the left (the noise the model draws) and the filled curve on the right (what it generates) widen or narrow together. At τ = τ* the blue curve fits the histogram of recovered noises, and the generated spread matches the real one (dashed). Grey dots on the right: real recordings of one sentence. Each is run backwards (thin lines) to its noise; the histogram on the left compares those noises with the Gaussian the model draws from (blue, of width τ).</p>
+</div>
+<div class="col">
+<p>Now the real models. Without guidance, a small single-speaker Matcha-TTS and a large zero-shot F5-TTS land on the same value, τ* ≈ 0.95: both are about 5% too varied. CosyVoice 2 is almost spot on (τ* = 0.99). So no model is too <em>narrow</em> on its own, but how much it overshoots depends on the model. Guidance is where they agree: with their default guidance, both F5-TTS (τ* = 1.12) and CosyVoice 2 (τ* = 1.08) become <b>not varied enough</b>, for all 37 test speakers. And on a voice it has never seen, τ* jumps up: unfamiliar recordings need unusually large noise, which makes τ* a one-pass detector of out-of-domain speech.</p>
+</div>
+<div class="wide">
+<div class="fig s" id="taureal" style="height:290px"><svg></svg></div>
+<div class="how"><span>How to read the figure</span>Each row is a model and a setting. The dot is τ*; the bar around it is its 95% confidence interval. Left of the black line at 1: the model is too varied. Right of it: not varied enough. Faded dots: speech from a voice the model never saw.</div>
+<p class="cap"><b>Real models.</b> τ* with 95% confidence intervals (speaker bootstrap for LibriTTS-R). 37–110 utterances per row. Pocket TTS (Kyutai) generates one 80 ms frame at a time; its guidance is built into the released weights, and its default temperature sets the noise to τ ≈ 0.55 (about 0.63 in effect, since its one-step sampler does not follow the flow exactly at low noise), far below the 1.24 that real speech asks for. 37 sentences, exact likelihood of the real latent frames.</p>
+</div>
+<div class="col"><p class="recap"><span>In one sentence</span>Without guidance the models are calibrated or slightly too varied, with guidance they are not varied enough, and τ* measures both in one backward pass.</p>
+</div></section>
+
+<section class="band"><div class="col">
+<h2>7. Can we fix it for free?</h2>
+<p><b>The question.</b> τ* matches real speech on paper. Does it also sound better? We use three automatic measures: predicted naturalness (<b>UTMOS</b>), <b>word error rate</b> (Whisper) and <b>pitch variation</b> between two takes of the same sentence.</p>
+<details class="th"><summary>Go deeper: the three measures</summary><ul class="defs"><li><b>UTMOS</b>: a network trained to predict how listeners would rate naturalness, from 1 to 5.</li><li><b>Word error rate</b>: the share of words a speech recogniser (Whisper) gets wrong. Lower means more intelligible.</li><li><b>Pitch variation</b>: how differently two takes of the same sentence are intonated, in cents (100 cents is one semitone). Higher means livelier, less repetitive prosody.</li></ul></details>
+<p>Does matching real speech sound better? For F5-TTS with guidance, in its own domain, the answer is a free lunch. Sampling at τ* = 1.12 instead of the default 1 gives <b>8% more pitch variation</b> with the same predicted naturalness and the same word error rate. Explore the trade-off:</p>
+</div>
+<div class="wide">
+<div class="ctrl" style="margin-top:0"><label for="tQ">Temperature τ <input type="range" id="tQ" min="0" max="5" step="1" value="3"></label><span class="val" id="tQv">1.00</span><span class="lg"><span><i style="background:var(--blue)"></i>no guidance (w = 0)</span><span><i style="background:var(--red)"></i>guidance (w = 2, default)</span></span></div>
+<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px">
+<div><div class="fig s" id="q0"><svg></svg></div></div>
+<div><div class="fig s" id="q1"><svg></svg></div></div>
+<div><div class="fig s" id="q2"><svg></svg></div></div>
+</div>
+<p class="cap"><b>F5-TTS, real model</b>, LibriTTS-R, 74 sentences × 3 samples, bands are 95% CIs. Pitch variation is the difference between the pitch contours of two samples of the same sentence (100 cents = one semitone). Dotted lines mark τ* for each setting. Grey dashes: the real recordings of the same 74 sentences (UTMOS 4.26, word error rate 6.8%: the recogniser also errs on real speech, so it does not sit at 0). Pitch variation has no real-speech reference: each sentence was recorded only once.</p>
+</div>
+<div class="col">
+
+<details class="th"><summary>Go deeper: not every model is so lucky (Matcha-TTS)</summary><p>Not every model is so lucky. For Matcha-TTS the predicted MOS keeps rising as the temperature drops, even above real recordings at τ = 0.4: the metric rewards average, flat speech. Its default τ = 0.667 trades 19% of pitch variation for +0.16 predicted MOS. Our tools put a price on that choice.</p></details>
+
+<p><b>A bigger fix: do not guide the very first steps.</b> Section 3 showed that F5-TTS settles timing, then pitch, within the first tenth of sampling, and Section 5 that guidance flattens the melody. So what if guidance is switched off for the very first steps only? With w = 0 before t = 0.02 (the first 5 of 32 steps) and w = 2 after, pitch variation rises by a third (+33%, against +8% for τ*), with the same predicted naturalness and the same word error rate.</p>
+<p>Why there, and not later? Measuring <em>when</em> the text informs the model answers it. The bits saved by the text arrive between t ≈ 0.02 and 0.26, half of them by t = 0.1. Before 0.02 only 4% have arrived, so guidance can be dropped at no cost. Cutting it until 0.05 or 0.1 removes guidance while 23%, then 54%, of the text information is arriving, and the word error rate rises by 2.0, then 3.7 points.</p>
+</div>
+<div class="wide">
+<div class="fig" id="when" style="height:320px"><canvas></canvas></div>
+<div class="ctrl"><span class="read ui" id="whenR" style="margin:0">Hover the curve to read it.</span></div>
+<p class="cap"><b>F5-TTS, real model.</b> Curve: share of the text information (bits saved by the text on real recordings) already acquired at sampling time t, 20 LibriTTS-R sentences. Dots: guidance switched off before t, 74 sentences × 3 samples; changes relative to the default sampler (w = 2 throughout). Pitch variation and word error rate are automatic proxies, not listening tests.</p>
+</div>
+<div class="col">
+<aside class="algo" aria-label="Algorithm 2"><div class="ah"><span>Algorithm 2</span>Sampling with the two fixes</div><div class="io"><b>Input</b>text <span class="tx" data-tex="c"></span>, voice prompt, times <span class="tx" data-tex="0=t_0<\dots<t_n=1"></span>, guidance <span class="tx" data-tex="w"></span>, temperature <span class="tx" data-tex="\tau"></span>, cut-off <span class="tx" data-tex="t_{\text{off}}"></span></div><div class="io"><b>Output</b>spectrogram <span class="tx" data-tex="x"></span></div><ol><li><span class="tx" data-tex="z\sim\mathcal N(0,I),\ x\leftarrow\tau z"></span></li><li><span><span class="k">for</span> <span class="tx" data-tex="k=0,\dots,n-1"></span> <span class="k">do</span></span></li><li class="i1"><span class="tx" data-tex="t\leftarrow t_k,\ h\leftarrow t_{k+1}-t_k"></span></li><li class="i1"><span class="tx" data-tex="v_c\leftarrow\mathbf v(x,t\mid c)"></span></li><li class="i1"><span><span class="k">if</span> <span class="tx" data-tex="t<t_{\text{off}}"></span> <span class="k">then</span> <span class="tx" data-tex="u\leftarrow v_c"></span></span><span class="cm">no guidance</span></li><li class="i1"><span><span class="k">else</span> <span class="tx" data-tex="u\leftarrow v_c+w\,\big(v_c-\mathbf v(x,t\mid\varnothing)\big)"></span></span></li><li class="i1"><span class="tx" data-tex="x\leftarrow x+h\,u"></span></li><li><span><span class="k">return</span> <span class="tx" data-tex="x"></span></span></li></ol><p class="note">F5-TTS: w = 2, τ = τ* = 1.12, t<sub>off</sub> = 0.02. We measured the two fixes separately (τ* with guidance everywhere; t<sub>off</sub> at τ = 1); their combination is untested. The unguided first steps also save one network call each.</p></aside><details class="th"><summary>Go deeper: what the calibration tools say about this fix</summary><p>The calibration tools of Section 6 agree, if modestly: τ* moves from 1.12 to 1.10, and real speech becomes more likely by about 225 bits per second. Most of the excess narrowing comes from guidance at later steps. Restricting guidance to an interval has been proposed for image diffusion<cite data-k="kynkaanniemi2024interval"></cite>; here, the measurement says where the interval should start.</p></details>
+<p class="recap"><span>In one sentence</span>For guided F5-TTS, sampling at τ* gives livelier prosody at no measurable cost, and switching guidance off for the first five steps gives four times more.</p>
+<details class="th"><summary>Go deeper: how the listening proxies were measured</summary><p>For each of 74 LibriTTS-R target sentences (37 speakers) we draw 3 samples at each temperature, <b>reusing the same noise across temperatures</b>, so that differences between temperatures are paired. Predicted naturalness is UTMOS; intelligibility is the word error rate of Whisper base.en<cite data-k="radford2023whisper"></cite>; pitch is tracked with pYIN<cite data-k="mauch2014pyin"></cite>. Pitch variation is the RMS difference between the pitch contours of two samples of the same sentence, in cents; since F5-TTS has no fixed durations, contours are first aligned by dynamic time warping. Confidence intervals resample speakers. References are the real recordings and copy-synthesis through the Vocos vocoder<cite data-k="siuzdak2024vocos"></cite>.</p><p>UTMOS and Whisper are predictors, not listeners. A listening test, and distribution-level metrics, are needed to confirm that τ* makes the <em>set</em> of generated utterances more realistic.</p></details>
+</div></section>
+
+<section class="band"><div class="col">
+<h2 id="listen">8. Listen for yourself</h2>
+<p>Numbers are one thing; here is what they sound like. F5-TTS imitates a voice from a short prompt and reads a new sentence, in five settings. Within a speaker, sample 1 starts from the same noise in every setting (and likewise samples 2 and 3), so what changes between rows is the setting alone. Play the three samples of a row one after the other: how different they are is the variability we have been measuring.</p>
+<style>.ls{margin:14px 0 6px}.ls .rw{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}.ls .rw b{font:600 15px Inter,sans-serif}.ls .rw p{margin:2px 0 0;font-size:15px;color:var(--mute)}.ls .bt{display:flex;gap:6px}.ls .bt button{font:500 13px Inter,sans-serif;min-width:44px;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}.ls .bt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}@media(max-width:560px){.ls .rw{grid-template-columns:1fr}}</style>
+<div class="ctrl"><div class="seg ui" id="lsTog" role="group" aria-label="Speaker"><button aria-pressed="true" data-u="1">Speaker 1089</button><button aria-pressed="false" data-u="33">Speaker 4446</button></div></div>
+<p class="cap" id="lsText"></p>
+<div class="ls" id="ls"></div>
+<p class="cap">LibriTTS-R test-clean, voices unseen in training. F5-TTS v1 Base, native 32-step sampler, Vocos vocoder; files are peak-normalised. The differences described are averages over 74 sentences (Sections 5, 6 and 7): on a single sentence they can be subtle, and some samples go against the average.</p>
+<script>(()=>{const T={1:'“He recognized their speech collectively before he distinguished their faces.”',33:'“I landed at Liverpool this morning and came down on the boat train.”'};
+const R=[['prompt','Voice prompt','The few seconds F5-TTS is asked to imitate.',1],['real','Real recording','The target sentence, read by the speaker.',1],['w2_t1','Default: guidance w = 2, τ = 1','Clear. The three samples are close to each other, and the melody is somewhat flat: τ* = 1.12 says not varied enough.',3],['w2_t1.117','Guidance w = 2, τ = τ* = 1.12','Same clarity and predicted quality; a little more melody (8% more pitch variation on average).',3],['int02','Guidance off before t = 0.02','Same clarity; more melody (a third more pitch variation on average, Section 7). Guidance is simply skipped for the first 5 of 32 steps.',3],['w0_t1','No guidance, τ = 1','The most varied, close to the real spread of speech (τ* = 0.95), but words are less reliable.',3],['w0_t0.88','No guidance, τ = 0.88','As little variability as guidance, removed by temperature instead: everywhere rather than where the words are. Compare its clarity with the default.',3]];
+const a=new Audio();let cur=null,u=1;a.onended=()=>{if(cur)cur.setAttribute('aria-pressed','false');cur=null};
+function draw(){document.getElementById('lsText').innerHTML='<b>Sentence.</b> '+T[u];document.getElementById('ls').innerHTML=R.map(([f,l,d,n])=>`<div class="rw"><div><b>${l}</b><p>${d}</p></div><div class="bt">${Array.from({length:n},(_,k)=>`<button aria-pressed="false" data-f="audio/u${u}_${f}${n>1?'_'+k:''}.mp3" aria-label="${l}, ${n>1?'sample '+(k+1):'play'}">${n>1?'▶ '+(k+1):'▶'}</button>`).join('')}</div></div>`).join('')}
+document.getElementById('ls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(cur===b){a.pause();b.setAttribute('aria-pressed','false');cur=null;return}if(cur)cur.setAttribute('aria-pressed','false');a.src=b.dataset.f;a.play();b.setAttribute('aria-pressed','true');cur=b});
+document.querySelectorAll('#lsTog button').forEach(b=>b.onclick=()=>{a.pause();cur=null;u=+b.dataset.u;document.querySelectorAll('#lsTog button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});draw()})();</script>
+<div class="takeaways" style="background:transparent;border:1px solid var(--rule)">
+<h3 style="margin-top:0">If you build flow-matching TTS</h3>
+<ol>
+<li><b>Measure τ*.</b> One backward pass per real recording gives it in closed form. Below 1, your model is too varied; above 1, not varied enough.</li>
+<li><b>With guidance, sample at τ*, not at 1.</b> For F5-TTS this restores 8% of pitch variation at no cost in predicted quality or intelligibility.</li>
+<li><b>Do not tune guidance as if it were a temperature.</b> At equal strength it buys intelligibility with melody; temperature does the opposite.</li>
+<li><b>Do not guide the first steps.</b> For F5-TTS, guidance off before t = 0.02 gives a third more pitch variation at no measured cost; the text only starts to inform after that.</li>
+</ol>
+</div>
+
+<details class="th"><summary>How the numbers were computed</summary>
+<p><b>Likelihood.</b> Backward integration with Heun's method (32 steps). The divergence is estimated with Hutchinson's trick, ε<sup>T</sup>Jε with a random ±1 vector ε, one vector–Jacobian product per step. Keeping the terms unsummed gives the cell-by-cell map. Forward and backward estimates agree within 0.02 bit per value.</p>
+<p><b>Best temperature.</b> Recovered noise and divergence do not depend on τ, so the log-likelihood depends on τ only through the Gaussian term; maximizing it gives the formula for τ*.</p>
+<p><b>Text information.</b> Same recording, same number of frames, same random probes for both models so that estimation noise cancels in the difference. 37 LibriTTS-R speakers; the saving is positive for all of them (95% CI 0.0049–0.0056 bit per value). It is an estimate, not a bound, and it measures the information the model uses. Two controls: the estimate barely moves when the ODE solver changes (0.0050 to 0.0053 bit per value from Euler to Heun, 16 to 64 steps), although the likelihood itself moves eight times more than the effect; and the transcript of <em>another</em> sentence gives a negative value (−0.0015, 35 of 37 sentences), so it is the right text that carries the bits, not conditioning as such.</p>
+<p><b>F5-TTS.</b> F5 fills in a target after a voice prompt. We freeze the prompt's trajectory from one native run so that the target follows its own ODE; this variant sounds the same as the native sampler.</p>
+</details>
+
+<div class="takeaways">
+<h3 style="margin-top:0">In four lines</h3>
+<ol>
+<li>A flow-matching decoder has an exact likelihood, so it can be read in bits, cell by cell and step by step.</li>
+<li>The text fixes the harmonics; the freedom lives in silences and noise-like sounds; the flow decides first what the conditioning leaves open (pitch for Matcha and CosyVoice 2, timing for F5).</li>
+<li>Without guidance, flow-matching TTS is calibrated or slightly too varied (τ* from 0.95 to 0.99 across three very different models); guidance always overshoots (τ* = 1.08 to 1.12), and sampling at τ* is a free improvement for F5-TTS.</li>
+<li>The text fixes about 49 bits per second; guidance removes about fifty times more variability, where phonemes live, and makes real speech less likely, not more.</li>
+</ol>
+</div>
+</div></section>
+
+
+<section class="band"><div class="col"><h2 id="references">References</h2><ol id="refs"></ol><p class="cap">Recent preprints (2025–2026) are cited from their arXiv versions.</p>
+<h2 id="cite">Cite this work</h2>
+<p>If you use these measurements or the code, please cite:</p>
+<p style="font-size:16px">Samir Sadok. <em>Where Does the Noise Go? Measuring Information in Flow-Matching Text-to-Speech.</em> 2026.</p>
+<div style="position:relative"><pre id="bibtex" style="background:var(--panel);border-radius:8px;padding:16px 18px;margin:12px 0;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre">@misc{sadok2026noise,
+  title   = {Where Does the Noise Go? Measuring Information
+             in Flow-Matching Text-to-Speech},
+  author  = {Sadok, Samir},
+  year    = {2026}
+}</pre><button class="ui" id="copyBib" style="position:absolute;top:8px;right:8px;font:500 13px Inter,sans-serif;padding:6px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg,#fff);color:inherit;cursor:pointer">Copy BibTeX</button></div>
+<script>document.getElementById('copyBib').onclick=function(){const b=this,t=document.getElementById('bibtex').textContent,done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy BibTeX',1500)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('bibtex'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl+C'});else{const r=document.createRange();r.selectNodeContents(document.getElementById('bibtex'));const s=getSelection();s.removeAllRanges();s.addRange(r)}};</script>
+</div></section>
+<footer class="band"><div class="col">Matcha-TTS (LJSpeech), F5-TTS v1 Base (LibriTTS-R test-clean, LJSpeech out of domain) and the flow-matching decoder of CosyVoice 2 (LibriTTS-R test-clean). Data: LJSpeech<cite data-k="ito2017lj"></cite>, LibriTTS-R<cite data-k="koizumi2023librittsr"></cite>. Vocoders: HiFi-GAN<cite data-k="kong2020hifigan"></cite>, Vocos<cite data-k="siuzdak2024vocos"></cite>. Naturalness: UTMOS; intelligibility: Whisper base.en<cite data-k="radford2023whisper"></cite>; pitch: pYIN<cite data-k="mauch2014pyin"></cite>. The toy model is a three-component Gaussian mixture whose flow-matching velocity is known in closed form.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+let KC={};function K(v,a=1){if(!KC[v]){const d=document.createElement('span');d.style.color=`var(${v})`;document.body.appendChild(d);KC[v]=getComputedStyle(d).color.match(/[\d.]+/g).slice(0,3).map(Number);d.remove()}const[r,g,b]=KC[v];return `rgba(${r},${g},${b},${a})`}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('.eq,.tx').forEach(e=>{try{katex.render(e.dataset.tex,e,{output:'mathml',displayMode:e.classList.contains('eq')})}catch(x){e.textContent=e.dataset.tex}});
+const esc0=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const REFS={
+kynkaanniemi2024interval:['Kynkäänniemi, Aittala, Karras, Laine, Aila, Lehtinen','2024','Applying Guidance in a Limited Interval Improves Sample and Distribution Quality in Diffusion Models','NeurIPS','https://arxiv.org/abs/2404.07724'],
+lipman2023flow:['Lipman, Chen, Ben-Hamu, Nickel, Le','2023','Flow Matching for Generative Modeling','ICLR','https://arxiv.org/abs/2210.02747'],
+liu2023rectified:['Liu, Gong, Liu','2023','Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow','ICLR','https://arxiv.org/abs/2209.03003'],
+albergo2023building:['Albergo, Vanden-Eijnden','2023','Building Normalizing Flows with Stochastic Interpolants','ICLR','https://arxiv.org/abs/2209.15571'],
+chen2018neural:['Chen, Rubanova, Bettencourt, Duvenaud','2018','Neural Ordinary Differential Equations','NeurIPS','https://arxiv.org/abs/1806.07366'],
+grathwohl2019ffjord:['Grathwohl, Chen, Bettencourt, Sutskever, Duvenaud','2019','FFJORD: Free-form Continuous Dynamics for Scalable Reversible Generative Models','ICLR','https://arxiv.org/abs/1810.01367'],
+hutchinson1989stochastic:['Hutchinson','1989','A Stochastic Estimator of the Trace of the Influence Matrix for Laplacian Smoothing Splines','Communications in Statistics – Simulation and Computation',''],
+mehta2024matcha:['Mehta, Tu, Beskow, Székely, Henter','2024','Matcha-TTS: A Fast TTS Architecture with Conditional Flow Matching','ICASSP','https://arxiv.org/abs/2309.03199'],
+le2023voicebox:['Le et al.','2023','Voicebox: Text-Guided Multilingual Universal Speech Generation at Scale','NeurIPS','https://arxiv.org/abs/2306.15687'],
+eskimez2024e2:['Eskimez et al.','2024','E2 TTS: Embarrassingly Easy Fully Non-Autoregressive Zero-Shot TTS','SLT','https://arxiv.org/abs/2406.18009'],
+chen2024f5:['Chen et al.','2025','F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching','ACL','https://aclanthology.org/2025.acl-long.313'],
+du2024cosyvoice2:['Du et al.','2024','CosyVoice 2: Scalable Streaming Speech Synthesis with Large Language Models','arXiv','https://arxiv.org/abs/2412.10117'],
+kim2020glowtts:['Kim, Kim, Kong, Yoon','2020','Glow-TTS: A Generative Flow for Text-to-Speech via Monotonic Alignment Search','NeurIPS','https://arxiv.org/abs/2005.11129'],
+pandey2026harmonizing:['Pandey, Deshpande, Bharadwaj, Ramakrishnan','2026','Harmonizing Spectral Evolution in Conditional Flow Matching for TTS','arXiv:2609.34431','https://arxiv.org/abs/2609.34431'],
+shi2026easpo:['Shi, Du, He, Hong, Gao','2026','Emotion-Aligned Generation in Diffusion Text to Speech Models via Preference-Guided Optimization','ICASSP','https://arxiv.org/abs/2509.25416'],
+xu2026tsr:['Xu, Wu, Park, Zhou, Tulsiani','2026','Temporal Score Rescaling for Temperature Sampling in Diffusion and Flow Models','ICML','https://arxiv.org/abs/2510.01184'],
+xing2026uncertainty:['Xing, Wang, Wang','2026','Uncertainty in a Single Pass: A Closed-Form Identity for One-Step Flow Matching','arXiv:2605.00941','https://arxiv.org/abs/2605.00941'],
+raya2023spontaneous:['Raya, Ambrogioni','2023','Spontaneous Symmetry Breaking in Generative Diffusion Models','NeurIPS',''],
+biroli2024dynamical:['Biroli, Bonnaire, de Bortoli, Mézard','2024','Dynamical Regimes of Diffusion Models','Nature Communications',''],
+coupe2019information:['Coupé, Oh, Dediu, Pellegrino','2019','Different Languages, Similar Encoding Efficiency: Comparable Information Rates across the Human Communicative Niche','Science Advances',''],
+ho2022cfg:['Ho, Salimans','2022','Classifier-Free Diffusion Guidance','arXiv','https://arxiv.org/abs/2207.12598'],
+peng2026cfg:['Peng, Ma','2026','Classifier-Free Guidance in Flow Matching: Non-Autonomous Potentials, Overshoot, and Posterior-Mean Control','arXiv:2609.24287','https://arxiv.org/abs/2609.24287'],
+poole2019variational:['Poole, Ozair, van den Oord, Alemi, Tucker','2019','On Variational Bounds of Mutual Information','ICML','https://arxiv.org/abs/1905.06922'],
+belghazi2018mine:['Belghazi et al.','2018','Mutual Information Neural Estimation','ICML','https://arxiv.org/abs/1801.04062'],
+butakov2025fmmi:['Butakov, Semenenko, Kirova, Frolov, Oseledets','2025','FMMI: Flow Matching Mutual Information Estimation','arXiv:2511.08552','https://arxiv.org/abs/2511.08552'],
+kong2023information:['Kong, Brekelmans, Ver Steeg','2023','Information-Theoretic Diffusion','ICLR',''],
+radford2023whisper:['Radford et al.','2023','Robust Speech Recognition via Large-Scale Weak Supervision','ICML','https://arxiv.org/abs/2212.04356'],
+mauch2014pyin:['Mauch, Dixon','2014','pYIN: A Fundamental Frequency Estimator Using Probabilistic Threshold Distributions','ICASSP',''],
+siuzdak2024vocos:['Siuzdak','2024','Vocos: Closing the Gap between Time-Domain and Fourier-Based Neural Vocoders for High-Quality Audio Synthesis','ICLR',''],
+kong2020hifigan:['Kong, Kim, Bae','2020','HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis','NeurIPS','https://arxiv.org/abs/2010.05646'],
+ito2017lj:['Ito, Johnson','2017','The LJ Speech Dataset','','https://keithito.com/LJ-Speech-Dataset/'],
+koizumi2023librittsr:['Koizumi, Zen, Karita, Ding, Yatabe, Morioka, Bacchiani, Zhang, Han, Bapna','2023','LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus','Interspeech','https://arxiv.org/abs/2305.18802']};
+{const order=[];document.querySelectorAll('cite[data-k]').forEach(c=>{const ks=c.dataset.k.split(',');ks.forEach(k=>{if(REFS[k]&&!order.includes(k))order.push(k)});c.innerHTML='['+ks.filter(k=>REFS[k]).map(k=>{const r=REFS[k],n=order.indexOf(k)+1;const a=document.createElement('a');a.href='#ref-'+n;a.title=r[0]+' ('+r[1]+'). '+r[2];a.textContent=n;return a.outerHTML}).join(', ')+']'});
+document.getElementById('refs').innerHTML=order.map((k,i)=>{const r=REFS[k];const t=esc0(r[2]);return `<li id="ref-${i+1}">${esc0(r[0])} (${r[1]}). ${r[4]?`<a href="${r[4]}">${t}</a>`:t}.${r[3]?' <em>'+esc0(r[3])+'</em>.':''}</li>`}).join('')}
+
+
+// ---------- toy model: 3-Gaussian mixture, exact flow-matching velocity ----------
+const M=[-1.5,0,1.5],P=[.3,.4,.3],S=.45,SR=.95*S,LN2=Math.LN2;
+function vk(x,t,m){const s2=(1-t)**2+t*t*S*S;return[m+(t*S*S-(1-t))/s2*(x-t*m),s2]}
+function vu(x,t){let L=[],V=[];for(let k=0;k<3;k++){const[v,s2]=vk(x,t,M[k]);V.push(v);L.push(Math.log(P[k])-.5*Math.log(s2)-(x-t*M[k])**2/(2*s2))}const mx=Math.max(...L);let sw=0,sv=0;for(let k=0;k<3;k++){const w=Math.exp(L[k]-mx);sw+=w;sv+=w*V[k]}return sv/sw}
+const field=(c,w)=>c<0?vu:(x,t)=>{const v=vk(x,t,M[c])[0];return w?v+w*(v-vu(x,t)):v};
+function path(x,f,n,back){const out=[x];for(let i=0;i<n;i++){let a=i/n,b=(i+1)/n;if(back){a=1-a;b=1-b}const h=b-a,k1=f(x,a),k2=f(x+h/2*k1,a+h/2),k3=f(x+h/2*k2,a+h/2),k4=f(x+h*k3,b);x+=h/6*(k1+2*k2+2*k3+k4);out.push(x)}return out}
+function backDiv(x1,f,n){let x=x1,acc=0;const pts=[x];const dv=(x,t)=>(f(x+1e-4,t)-f(x-1e-4,t))/2e-4;for(let i=0;i<n;i++){const a=1-i/n,b=1-(i+1)/n,h=b-a;const k1=f(x,a),k2=f(x+h/2*k1,a+h/2),k3=f(x+h/2*k2,a+h/2),k4=f(x+h*k3,b);acc+=-h/6*(dv(x,a)+4*dv(x+h/2*k2,a+h/2)+dv(x+h*k3,b));x+=h/6*(k1+2*k2+2*k3+k4);pts.push(x)}return{x0:x,div:acc,pts}}
+const nq=n=>{const z=[];for(let i=0;i<n;i++){const p=(i+.5)/n;z.push(Math.sqrt(2)*erfinv(2*p-1))}return z};
+function erfinv(x){const a=.147,l=Math.log(1-x*x),b=2/(Math.PI*a)+l/2;return Math.sign(x)*Math.sqrt(Math.sqrt(b*b-l/a)-b)}
+const npdf=(x,s)=>Math.exp(-x*x/(2*s*s))/(s*Math.sqrt(2*Math.PI));
+const mixpdf=(x,s)=>P.reduce((a,p,k)=>a+p*npdf(x-M[k],s),0);
+
+function canv(el){const cv=el.querySelector('canvas'),r=el.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,r.width,r.height]}
+const Y0=3.2;
+function frame(W,H){const L=Math.min(110,W*.15),R=Math.min(130,W*.18);return{L,R,x:t=>L+t*(W-L-R),y:v=>H/2-v/Y0*(H/2-18)}}
+function axes(g,W,H,F,lab){g.strokeStyle=K('--rule');g.lineWidth=1;g.beginPath();g.moveTo(F.x(0),14);g.lineTo(F.x(0),H-14);g.moveTo(F.x(1),14);g.lineTo(F.x(1),H-14);g.stroke();g.fillStyle=K('--mute');g.font='13px Inter,sans-serif';g.textAlign='center';g.fillText(lab[0],F.x(0),H-2);g.fillText(lab[1],F.x(1),H-2)}
+
+// ---------- hero ----------
+const SRH=1.25*S,nsd=e=>Math.sqrt(e.reduce((s,x)=>{const m=M.reduce((a,b)=>Math.abs(x-b)<Math.abs(x-a)?b:a);return s+(x-m)**2},0)/e.length),SDR=nsd(M.flatMap((m,k)=>nq(Math.round(900*P[k])).map(v=>m+SRH*v)));
+const hero=$('#hero');let hTau=1,hPaths=[],hEnds=[],playing=!reduce,t0=performance.now();
+function heroCompute(){const z=nq(90);hPaths=z.map(v=>path(hTau*v,vu,40));hEnds=nq(900).map(v=>path(hTau*v,vu,24).pop());
+ const r=nsd(hEnds)/SDR;
+ $('#heroV').textContent=Math.abs(r-1)<.03?'about as varied as real speech':r>1?`too varied: ${Math.round((r-1)*100)}% more spread than real speech`:`not varied enough: ${Math.round((1-r)*100)}% less spread`;$('#heroV').style.color=Math.abs(r-1)<.03?K('--ink'):r>1?K('--blue'):K('--red')}
+function heroDraw(now){const[g,W,H]=canv(hero),F=frame(W,H);g.clearRect(0,0,W,H);axes(g,W,H,F,['noise (t = 0)','output (t = 1)']);
+ g.fillStyle=K('--blue',0.20);g.strokeStyle=K('--blue');g.beginPath();g.moveTo(F.x(0),F.y(-Y0));for(let v=-Y0;v<=Y0;v+=.04)g.lineTo(F.x(0)-npdf(v,hTau)*F.L*1.6,F.y(v));g.lineTo(F.x(0),F.y(Y0));g.fill();g.stroke();
+ const bins=60,hb=new Array(bins).fill(0),bw=2*Y0/bins;hEnds.forEach(e=>{const i=Math.floor((e+Y0)/bw);if(i>=0&&i<bins)hb[i]++});const sc=F.R*.8/(hEnds.length*bw)/1.1;g.fillStyle=K('--ink',0.33);hb.forEach((c,i)=>{const v=-Y0+i*bw;g.fillRect(F.x(1),F.y(v+bw),c*sc,F.y(v)-F.y(v+bw)-.5)});
+ g.setLineDash([4,4]);g.strokeStyle=K('--real');g.lineWidth=1.5;g.beginPath();for(let v=-Y0;v<=Y0;v+=.02){const X=F.x(1)+mixpdf(v,SRH)*F.R*.8/1.1;v===-Y0?g.moveTo(X,F.y(v)):g.lineTo(X,F.y(v))}g.stroke();g.setLineDash([]);
+ g.strokeStyle=K('--blue',0.25);g.lineWidth=1;hPaths.forEach(p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(F.x(i/40),F.y(v)):g.moveTo(F.x(0),F.y(v)));g.stroke()});
+ const ph=reduce||!playing?1:Math.min(1,((now-t0)%3600)/3000);g.fillStyle=K('--blue');hPaths.forEach(p=>{const f=ph*40,i=Math.min(39,Math.floor(f)),v=p[i]+(p[i+1]-p[i])*(f-i);g.beginPath();g.arc(F.x(ph),F.y(v),2.6,0,7);g.fill()});
+ g.fillStyle=K('--mute');g.textAlign='left';g.fillText('- - real speech',F.x(1)+8,16)}
+function loop(now){heroDraw(now);if(playing)requestAnimationFrame(loop)}
+$('#tauH').oninput=e=>{hTau=+e.target.value;$('#tauHv').textContent=hTau.toFixed(2);heroCompute();if(!playing)heroDraw(0)};
+$('#heroPlay').onclick=()=>{playing=!playing;$('#heroPlay').textContent=playing?'Pause':'Play';if(playing){t0=performance.now();requestAnimationFrame(loop)}else heroDraw(0)};
+if(reduce){$('#heroPlay').textContent='Play'}
+heroCompute();requestAnimationFrame(loop);
+
+// ---------- backwards ----------
+const back=$('#back');let bx=1.2;const bPaths=nq(40).map(v=>path(v,vu,30));
+function backDraw(){const[g,W,H]=canv(back),F=frame(W,H);g.clearRect(0,0,W,H);axes(g,W,H,F,['noise','output']);
+ g.strokeStyle=K('--ink',0.12);bPaths.forEach(p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(F.x(i/30),F.y(v)):g.moveTo(F.x(0),F.y(v)));g.stroke()});
+ g.fillStyle=K('--blue',0.15);g.beginPath();g.moveTo(F.x(0),F.y(-Y0));for(let v=-Y0;v<=Y0;v+=.04)g.lineTo(F.x(0)-npdf(v,1)*F.L*1.6,F.y(v));g.lineTo(F.x(0),F.y(Y0));g.fill();
+ g.fillStyle=K('--ink',0.15);g.beginPath();g.moveTo(F.x(1),F.y(-Y0));for(let v=-Y0;v<=Y0;v+=.02)g.lineTo(F.x(1)+mixpdf(v,S)*F.R*.7,F.y(v));g.lineTo(F.x(1),F.y(Y0));g.fill();
+ const r=backDiv(bx,vu,120);g.strokeStyle=K('--red');g.lineWidth=2.5;g.beginPath();r.pts.forEach((v,i)=>i?g.lineTo(F.x(1-i/120),F.y(v)):g.moveTo(F.x(1),F.y(v)));g.stroke();
+ g.fillStyle=K('--red');g.beginPath();g.arc(F.x(1),F.y(bx),9,0,7);g.fill();g.beginPath();g.arc(F.x(0),F.y(r.x0),5,0,7);g.fill();
+ const noise=(r.x0**2/2+.5*Math.log(2*Math.PI))/LN2,sq=r.div/LN2,tot=noise+sq,ex=-Math.log2(mixpdf(bx,S));
+ $('#backR').innerHTML=`<div>recovered noise x₀<b>${r.x0.toFixed(2)}</b></div><div>cost of that noise<b>${noise.toFixed(2)} bits</b></div><div>squeezing along the path<b>${sq>=0?'+':'−'}${Math.abs(sq).toFixed(2)} bits</b></div><div>total, −log₂ p<b>${tot.toFixed(2)} bits</b></div><div>true value (closed form)<b>${ex.toFixed(2)} bits</b></div>`}
+function pick(e){const F=frame(back.clientWidth,back.clientHeight),r=back.getBoundingClientRect();bx=Math.max(-3,Math.min(3,(F.y(0)-(e.clientY-r.top))/(F.y(0)-F.y(1))));backDraw()}
+let drag=false;back.addEventListener('pointerdown',e=>{drag=true;back.setPointerCapture(e.pointerId);pick(e)});back.addEventListener('pointermove',e=>{if(drag)pick(e)});back.addEventListener('pointerup',()=>drag=false);
+
+// ---------- tau* toy ----------
+const tauEl=$('#tau'),CC=2,realPts=nq(70).map(v=>M[CC]+SR*v);let wT=0,tauT=1,lastTs=1;
+function tauDraw(){const[g,W,H]=canv(tauEl),F=frame(W,H);g.clearRect(0,0,W,H);axes(g,W,H,F,['noise','output']);const f=field(CC,wT);
+ const res=realPts.map(x=>{const p=path(x,f,40,true);return p});const x0=res.map(p=>p[p.length-1]);const ts=Math.sqrt(x0.reduce((a,v)=>a+v*v,0)/x0.length);lastTs=ts;
+ g.strokeStyle=K('--real',0.22);res.forEach(p=>{g.beginPath();p.forEach((v,i)=>i?g.lineTo(F.x(1-i/40),F.y(v)):g.moveTo(F.x(1),F.y(v)));g.stroke()});
+ g.strokeStyle=K('--blue');g.lineWidth=1.5;g.beginPath();for(let v=-Y0;v<=Y0;v+=.04){const X=F.x(0)-npdf(v,tauT)*F.L*1.6;v===-Y0?g.moveTo(X,F.y(v)):g.lineTo(X,F.y(v))}g.stroke();
+ const bins=28,bw=2*Y0/bins,hb=new Array(bins).fill(0);x0.forEach(e=>{const i=Math.floor((e+Y0)/bw);if(i>=0&&i<bins)hb[i]++});g.fillStyle=K('--real',0.47);hb.forEach((c,i)=>{const v=-Y0+i*bw;const len=c/(x0.length*bw)*F.L*1.6;g.fillRect(F.x(0)-len,F.y(v+bw),len,F.y(v)-F.y(v+bw)-1)});
+ g.fillStyle=K('--real');realPts.forEach(v=>{g.beginPath();g.arc(F.x(1)+4,F.y(v),2.2,0,7);g.fill()});
+ const tau=tauT,gen=nq(500).map(v=>path(tau*v,f,24).pop());const bins2=70,bw2=2*Y0/bins2,h2=new Array(bins2).fill(0);gen.forEach(e=>{const i=Math.floor((e+Y0)/bw2);if(i>=0&&i<bins2)h2[i]++});
+ const sc=F.R*.35;g.fillStyle=K(wT>0?'--red':'--blue',.33);h2.forEach((c,i)=>{const v=-Y0+i*bw2;g.fillRect(F.x(1)+12,F.y(v+bw2),c/(gen.length*bw2)*sc,F.y(v)-F.y(v+bw2)-.5)});
+ g.setLineDash([4,4]);g.strokeStyle=K('--real');g.beginPath();for(let v=-Y0;v<=Y0;v+=.02){const X=F.x(1)+12+npdf(v-M[CC],SR)*sc;v===-Y0?g.moveTo(X,F.y(v)):g.lineTo(X,F.y(v))}g.stroke();g.setLineDash([]);
+ const gm=gen.reduce((a,b)=>a+b,0)/gen.length,gs=Math.sqrt(gen.reduce((a,b)=>a+(b-gm)**2,0)/gen.length);
+ const verdict=Math.abs(ts-tau)<.015?'calibrated':ts<tau?'too varied':'not varied enough';
+ $('#tauR').innerHTML=`<div>best temperature τ*<b>${ts.toFixed(3)}</b></div><div>verdict at τ = ${tau.toFixed(2)}<b style="color:var(${Math.abs(ts-tau)<.015?'--ink':ts<tau?'--blue':'--red'})">${verdict}</b></div><div>spread generated at τ = ${tau.toFixed(2)}<b>${(gs/SR*100).toFixed(0)}% of real</b></div>`}
+const setTau=v=>{tauT=v;$('#tT').value=v;$('#tTv').textContent=v.toFixed(2);tauDraw()};
+$('#tT').oninput=e=>setTau(+e.target.value);$('#tStar').onclick=()=>setTau(Math.round(lastTs*100)/100);$('#tOne').onclick=()=>setTau(1);
+
+// ---------- bits widget ----------
+const BET={good:[['canoe',1/2],['cat',1/4],['car',1/8],['cable',1/16],['cactus',1/16]],flat:[['canoe',1/5],['cat',1/5],['car',1/5],['cable',1/5],['cactus',1/5]]};let betM='good',betPick='canoe';
+const frac=p=>({0.5:'½',0.25:'¼',0.125:'⅛',0.0625:'1/16',0.2:'1/5'})[p]||p.toFixed(2);
+function betDraw(){const L=BET[betM];$('#betB').innerHTML=L.map(([w,p])=>`<button class="ui" data-w="${w}" aria-pressed="${w===betPick}" style="display:grid;grid-template-columns:90px 1fr 54px;align-items:center;gap:10px;min-height:36px;padding:4px 8px;border:1px solid ${w===betPick?'var(--ink)':'var(--rule)'};border-radius:7px;background:transparent;color:var(--ink);cursor:pointer;font:15px Inter,sans-serif;text-align:left"><span>${w===betPick?'<b>'+w+'</b>':w}</span><span style="height:12px;border-radius:0 4px 4px 0;background:var(--blue);width:${p*180}%;max-width:100%"></span><span style="color:var(--mute)">${frac(p)}</span></button>`).join('');
+ const p=L.find(x=>x[0]===betPick)[1],b=-Math.log2(p);$('#betR').innerHTML=`It was <b>“${betPick}”</b>. The model had given it <b>p = ${frac(p)}</b>, so its surprise is <b>−log₂ ${frac(p)} = ${b.toFixed(b%1?2:0)} bit${b===1?'':'s'}</b>.<br><span style="color:var(--mute)">${betM==='good'?'A good model costs few bits when the likely word comes, many when an unlikely one does.':'Giving all five endings the same probability costs 2.32 bits, whatever the answer.'}</span>`}
+$('#betB').addEventListener('click',e=>{const b=e.target.closest('button');if(b){betPick=b.dataset.w;betDraw()}});
+document.querySelectorAll('#betM button').forEach(b=>b.onclick=()=>{betM=b.dataset.m;document.querySelectorAll('#betM button').forEach(x=>x.setAttribute('aria-pressed',x===b));betDraw()});betDraw();
+// ---------- SVG chart helpers ----------
+function svgOf(id){const el=$(id),s=el.querySelector('svg');return[s,el.clientWidth,el.clientHeight]}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// commitment
+const CM={matcha:{ts:[.1,.2,.3,.4,.5,.6,.7,.8,.9,.95],s:{'Timing':[0,0,0,0,0,0,0,0,0,0],'Pitch (F0)':[.813,.467,.236,.104,.075,.057,.043,.034,.024,.014],'Energy':[.847,.624,.465,.322,.217,.131,.074,.033,.009,.002],'Envelope':[.828,.676,.54,.417,.311,.215,.138,.071,.021,.006],'Fine detail':[.871,.723,.587,.485,.404,.325,.245,.154,.059,.019]}},
+ f5:{ts:[.01,.02,.03,.05,.07,.1,.15,.2,.3,.5,.8],s:{'Timing':[.429,.142,.033,.008,.004,.002,.001,0,0,0,0],'Pitch (F0)':[.861,.721,.468,.235,.122,.055,.021,.012,.005,.002,.001],'Energy':[.586,.341,.22,.109,.071,.042,.023,.014,.006,.002,0],'Envelope':[.728,.505,.368,.255,.201,.152,.104,.08,.049,.019,.003],'Fine detail':[.939,.87,.809,.723,.633,.516,.42,.355,.267,.155,.036]}},
+ f5g:{ts:[.01,.02,.03,.05,.07,.1,.15,.2,.3,.5,.8],s:{'Timing':[.248,.044,.022,.011,.005,.003,.002,.001,0,0,0],'Pitch (F0)':[.811,.621,.44,.223,.123,.071,.03,.019,.008,.004,0],'Energy':[.438,.2,.106,.06,.038,.025,.015,.01,.005,.002,0],'Envelope':[.484,.243,.158,.111,.09,.075,.058,.048,.033,.015,.002],'Fine detail':[.823,.723,.646,.552,.492,.398,.306,.257,.202,.127,.035]}},
+ cosy:{ts:[.01,.02,.03,.05,.07,.1,.15,.2,.3,.4,.5,.7,.9],s:{'Timing':[0,0,0,0,0,0,0,0,0,0,0,0,0],'Pitch (F0)':[.896,.729,.650,.444,.353,.230,.144,.085,.047,.029,.015,.010,0],'Energy':[.865,.770,.640,.498,.417,.337,.228,.156,.078,.044,.023,.006,0],'Envelope':[.961,.909,.861,.799,.740,.657,.541,.452,.305,.208,.138,.046,.005],'Fine detail':[.970,.924,.881,.819,.703,.594,.503,.430,.335,.266,.207,.102,.018]}},
+ cosyg:{ts:[.01,.02,.03,.05,.07,.1,.15,.2,.3,.4,.5,.7,.9],s:{'Timing':[0,0,0,0,0,0,0,0,0,0,0,0,0],'Pitch (F0)':[1,.766,.743,.490,.424,.274,.167,.106,.054,.033,.025,.019,0],'Energy':[1,1,1,.951,.894,.817,.607,.463,.262,.147,.079,.020,.002],'Envelope':[.992,.957,.937,.902,.881,.835,.749,.645,.477,.336,.229,.078,.009],'Fine detail':[.985,.925,.897,.758,.697,.595,.508,.441,.348,.281,.222,.110,.020]}}};
+let cm='matcha';const XM={matcha:1,f5:.3,f5g:.3,cosy:1,cosyg:1},T0={matcha:.2,f5:.03,f5g:.03,cosy:.1,cosyg:.1};
+const ser=k=>k==='Pitch (F0)'?'var(--red)':k==='Energy'?'var(--blue)':k==='Envelope'?'var(--ink)':k==='Timing'?'var(--free)':'var(--mute)';
+const given=a=>a.every(v=>v===0);
+const interp=(ts,a,t)=>{if(given(a))return 0;const T=[0,...ts],A=[1,...a];for(let i=0;i<T.length-1;i++)if(t<=T[i+1])return A[i]+(A[i+1]-A[i])*(t-T[i])/(T[i+1]-T[i]);return A[A.length-1]};
+let tC=.2;
+function commitDraw(){const[s,W,H]=svgOf('#commit'),l=44,r=14,tp=14,b=34,xm=XM[cm],X=t=>l+Math.min(t,xm)/xm*(W-l-r),Yv=v=>tp+(1-v)*(H-tp-b);let o='';const M=CM[cm];
+ [0,.25,.5,.75,1].forEach(v=>o+=`<line x1="${l}" x2="${W-r}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--rule)"/><text x="${l-8}" y="${Yv(v)+4}" text-anchor="end">${v}</text>`);
+ [0,.25,.5,.75,1].forEach(f=>o+=`<text x="${X(f*xm)}" y="${H-12}" text-anchor="middle">${+(f*xm).toFixed(3)}</text>`);o+=`<text x="${(l+W-r)/2}" y="${H}" text-anchor="middle">sampling time t${xm<1?' (zoomed: 0 to '+xm+')':''}</text>`;
+ o+=`<line x1="${X(tC)}" x2="${X(tC)}" y1="${tp}" y2="${H-b}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+ for(const k in M.s){const a=M.s[k];let P;
+  if(given(a))P=[[0,0],[xm,0]];else P=[[0,1],...M.ts.map((t,i)=>[t,a[i]]).filter(q=>q[0]<=xm)];
+  o+=`<polyline fill="none" stroke="${ser(k)}" stroke-width="${k==='Pitch (F0)'||k==='Timing'?3:2}" ${given(a)?'stroke-dasharray="6 4"':''} points="${P.map(q=>X(q[0])+','+Yv(q[1])).join(' ')}"/>`}
+ o+=`<text x="${W-r}" y="${tp+12}" text-anchor="end">undecided</text>`;s.innerHTML=o;
+ $('#commitB').innerHTML=Object.keys(M.s).map(k=>{const d=Math.max(0,1-interp(M.ts,M.s[k],tC));const lab=given(M.s[k])?k+' (given)':k;return `<div class="r"><span>${lab} <span class="k">${Math.round(d*100)}% decided</span></span><div class="t" style="width:${d*100}%;background:${ser(k)}"></div></div>`}).join('')}
+function setT(t){tC=t;$('#tC').max=XM[cm];$('#tC').step=XM[cm]/200;$('#tC').value=t;$('#tCv').textContent=t<.1?t.toFixed(3):t.toFixed(2)}
+$('#tC').oninput=e=>{setT(+e.target.value);commitDraw()};
+document.querySelectorAll('#cmTog button').forEach(bt=>bt.onclick=()=>{cm=bt.dataset.v;document.querySelectorAll('#cmTog button').forEach(x=>x.setAttribute('aria-pressed',x===bt));$('#cmCap').innerHTML=CMCAP[cm];setT(T0[cm]);commitDraw()});
+const CMCAP={matcha:'<b>Matcha-TTS</b> (durations given), 12 sentences × 6 regenerations. Pitch is half-decided first, at t = 0.19 (signal still about −12 dB below the noise), before energy (0.28), envelope (0.33) and fine detail (0.39).',
+ f5:'<b>F5-TTS without guidance</b> (no alignment given), 37 LibriTTS-R sentences × 6 regenerations. Timing is half-decided first (t = 0.009), then energy (0.014), envelope (0.020) and pitch (0.027); fine detail last (0.11).',
+ f5g:'<b>F5-TTS with guidance (w = 2)</b>, same sentences. Same order; guidance fixes energy and envelope even earlier (both ≈ 0.01), pitch at 0.025, fine detail at 0.067.',
+ cosy:'<b>CosyVoice 2 without guidance</b> (timing given by its speech tokens), same 37 sentences. Pitch is half-decided first (t = 0.046), tied with energy (0.050), well before fine detail (0.15) and envelope (0.17).',
+ cosyg:'<b>CosyVoice 2 with its default guidance (w = 0.7)</b>. The order sharpens: pitch (0.050), fine detail (0.16), energy (0.19), envelope (0.29). Pitch comes first in 33 to 37 of the 37 sentences.'};
+
+// real tau*
+const TR=[['Matcha-TTS · LJSpeech',.954,.952,.956,1],['F5-TTS · no guidance · LibriTTS-R',.950,.946,.954,1],['F5-TTS · guidance · LibriTTS-R',1.117,1.106,1.129,1],['CosyVoice 2 · no guidance · LibriTTS-R',.994,.990,.997,1],['CosyVoice 2 · guidance · LibriTTS-R',1.078,1.073,1.083,1],['Pocket TTS · default model · LibriTTS-R',1.241,1.227,1.256,1],['F5-TTS · no guidance · LJSpeech (unseen)',1.124,1.121,1.128,0],['F5-TTS · guidance · LJSpeech (unseen)',1.228,1.222,1.235,0]];
+function tauRealDraw(){const[s,W,H]=svgOf('#taureal'),narrow=W<560,l=narrow?12:300,r=40,tp=narrow?30:26,b=36,lo=.9,hi=1.3,X=v=>l+(v-lo)/(hi-lo)*(W-l-r),row=(H-tp-b)/TR.length;let o='';
+ [.9,1,1.1,1.2].forEach(v=>o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${tp-6}" y2="${H-b}" stroke="${v===1?'var(--ink)':'var(--rule)'}" ${v===1?'stroke-width="1.5"':''}/><text x="${X(v)}" y="${H-b+18}" text-anchor="middle">${v.toFixed(1)}</text>`);
+ o+=`<text x="${X(1)-8}" y="${H-4}" text-anchor="end" style="fill:var(--blue)">← too varied</text><text x="${X(1)+8}" y="${H-4}" style="fill:var(--red)">not varied enough →</text>`;
+ TR.forEach((d,i)=>{const y=tp+row*(i+.5),col=d[4]?'var(--ink)':'var(--mute)';o+=narrow?`<text x="${l}" y="${y-10}" style="fill:var(--ink)">${esc(d[0])}</text>`:`<text x="${l-14}" y="${y+4}" text-anchor="end" style="fill:var(--ink)">${esc(d[0])}</text>`;
+ o+=`<line x1="${X(d[2])}" x2="${X(d[3])}" y1="${y+(narrow?4:0)}" y2="${y+(narrow?4:0)}" stroke="${col}" stroke-width="3"/><circle cx="${X(d[1])}" cy="${y+(narrow?4:0)}" r="6" fill="${d[1]<1?'var(--blue)':'var(--red)'}" ${d[4]?'':'fill-opacity=".45"'}/><text x="${X(d[1])+10}" y="${y+(narrow?8:4)}" style="fill:var(--ink)">${d[1].toFixed(3)}</text>`});s.innerHTML=o}
+
+// quality small multiples
+const TQ=[.667,.8,.95,1,1.117,1.25];
+const Q={utmos:{t:'Predicted naturalness (UTMOS)',w0:[[3.594,3.486,3.703],[3.677,3.585,3.768],[3.600,3.514,3.682],[3.505,3.419,3.587],[3.036,2.927,3.141],[2.131,2.024,2.238]],w2:[[4.271,4.235,4.304],[4.244,4.200,4.285],[4.223,4.175,4.266],[4.190,4.138,4.240],[4.188,4.133,4.238],[4.122,4.061,4.180]],lo:2,hi:4.5,real:4.26,f:v=>v.toFixed(2)},
+ f0:{t:'Pitch variation (cents)',w0:[[335,302,369],[374,346,404],[422,391,454],[450,420,480],[517,482,550],[589,554,623]],w2:[[189,171,209],[225,203,247],[262,240,285],[269,247,293],[291,268,317],[321,294,348]],lo:150,hi:650,f:v=>Math.round(v)},
+ wer:{t:'Word error rate (%)',w0:[[7.5,5.9,9.2],[9.0,7.0,11.0],[12.6,10.1,15.3],[14.5,11.9,17.3],[24.1,20.1,28.0],[43.4,38.5,48.6]],w2:[[3.26,2.13,4.52],[3.32,2.24,4.51],[3.34,2.27,4.50],[3.61,2.49,4.85],[3.65,2.52,4.82],[3.71,2.58,5.00]],lo:0,hi:50,real:6.8,f:v=>v.toFixed(1)}};
+let tQ=3;
+function qDraw(id,q){const[s,W,H]=svgOf(id),l=44,r=16,tp=30,b=30,X=v=>l+(v-.62)/(1.28-.62)*(W-l-r),Yv=v=>tp+(q.hi-v)/(q.hi-q.lo)*(H-tp-b);let o=`<text x="${l}" y="16" style="fill:var(--ink);font-weight:600">${q.t}</text>`;
+ const tk=[0,.25,.5,.75,1].map(f=>q.lo+f*(q.hi-q.lo));tk.forEach(v=>o+=`<line x1="${l}" x2="${W-r}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--rule)"/><text x="${l-6}" y="${Yv(v)+4}" text-anchor="end">${q.f(v)}</text>`);
+ [.667,1,1.25].forEach(v=>o+=`<text x="${X(v)}" y="${H-10}" text-anchor="middle">${v}</text>`);
+ if(q.real!=null)o+=`<line x1="${l}" x2="${W-r}" y1="${Yv(q.real)}" y2="${Yv(q.real)}" stroke="var(--real)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-r}" y="${Yv(q.real)-6}" text-anchor="end" style="fill:var(--real)">real speech ${q.f(q.real)}</text>`;
+ [[.95,'var(--blue)'],[1.117,'var(--red)']].forEach(([v,c])=>o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${tp}" y2="${H-b}" stroke="${c}" stroke-dasharray="2 3"/>`);
+ o+=`<line x1="${X(TQ[tQ])}" x2="${X(TQ[tQ])}" y1="${tp}" y2="${H-b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ [['w0','var(--blue)'],['w2','var(--red)']].forEach(([k,c])=>{const a=q[k];o+=`<path d="M${a.map((d,i)=>X(TQ[i])+','+Yv(d[1])).join('L')}L${a.map((d,i)=>X(TQ[i])+','+Yv(d[2])).reverse().join('L')}Z" fill="${c}" fill-opacity=".14"/><polyline fill="none" stroke="${c}" stroke-width="2" points="${a.map((d,i)=>X(TQ[i])+','+Yv(d[0])).join(' ')}"/>`;
+  const d=a[tQ];o+=`<circle cx="${X(TQ[tQ])}" cy="${Yv(d[0])}" r="5" fill="${c}"/><text x="${X(TQ[tQ])+(tQ>3?-8:8)}" y="${Yv(d[0])+(k==='w2'?(q===Q.wer?-8:16):-8)}" text-anchor="${tQ>3?'end':'start'}" style="fill:var(--ink)">${q.f(d[0])}</text>`});s.innerHTML=o}
+function qAll(){qDraw('#q0',Q.utmos);qDraw('#q1',Q.f0);qDraw('#q2',Q.wer)}
+$('#tQ').oninput=e=>{tQ=+e.target.value;$('#tQv').textContent=TQ[tQ]===1.117?'1.117 (τ*)':TQ[tQ]===.95?'0.95 (τ*)':TQ[tQ].toFixed(TQ[tQ]===.667?3:2);qAll()};
+
+// phonemes
+let wbI=0,wbV='bits',wbH=null,wbPos=null,wbEnd=null,wbRaf=null,wbImg={};const wbA=new Audio();
+function wbGeo(W,H){const top=Math.round(H*0.42);return{top,strip:top+6,sh:22,sp:top+32}}
+function wbDraw(){const el=$('#wb'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);if(!D||!D.wb){g.fillStyle=K('--mute');g.font='14px Inter';g.fillText('Loading…',16,24);return}
+ const s=D.wb[wbI],T=s.sec,x=t=>t/T*W,{top,strip,sh,sp}=wbGeo(W,H);
+ const mx=Math.max(...s.words.map(w=>Math.max(w.bits,w.wrong,0))),mn=Math.max(...s.words.map(w=>Math.max(-w.bits,-w.wrong,0)));
+ const k=(top-22)/(mx+mn||1),y0=18+mx*k;
+ g.strokeStyle=K('--rule');g.lineWidth=1;g.beginPath();g.moveTo(0,y0+.5);g.lineTo(W,y0+.5);g.stroke();
+ g.font='12px Inter';g.textAlign='center';
+ s.words.forEach((w,j)=>{const v=w[wbV],a=x(w.a)+1,b=x(w.b)-1,h=v*k,on=j===wbH;
+  g.fillStyle=v>=0?K('--blue',on?1:.85):K('--red',on?1:.85);const yy=v>=0?y0-h:y0;
+  g.beginPath();g.roundRect(a,yy,Math.max(1,b-a),Math.max(1,Math.abs(h)),v>=0?[4,4,0,0]:[0,0,4,4]);g.fill();
+  if(b-a>16){g.fillStyle=K('--ink');g.fillText(Math.round(v),(a+b)/2,v>=0?yy-4:yy+Math.abs(h)+13)}
+  g.fillStyle=on?K('--blue',.18):(j%2?K('--rule',.7):K('--panel'));g.fillRect(a,strip,b-a,sh);
+  g.save();g.beginPath();g.rect(a,strip,b-a,sh);g.clip();g.fillStyle=K('--ink');g.fillText(w.w.replace(/[^A-Za-z'-]/g,''),(a+b)/2,strip+15);g.restore()});
+ g.textAlign='left';
+ if(!wbImg[wbI]){const bg=resolved('--bg'),ink=resolved('--ink'),mv=s.mel.flat().sort((a,b)=>a-b),lo=mv[Math.floor(mv.length*.05)],hi=mv[Math.floor(mv.length*.995)];wbImg[wbI]=img(s.mel,v=>mix(bg,ink,Math.max(0,Math.min(1,(v-lo)/(hi-lo)))))}
+ g.drawImage(wbImg[wbI],0,sp,W,H-sp);
+ if(wbH!=null){const w=s.words[wbH];g.fillStyle=K('--blue',.14);g.fillRect(x(w.a),sp,x(w.b)-x(w.a),H-sp);g.strokeStyle=K('--blue');g.strokeRect(x(w.a)+.5,sp+.5,x(w.b)-x(w.a)-1,H-sp-1)}
+ if(wbPos!=null){g.strokeStyle=K('--red');g.lineWidth=2;g.beginPath();g.moveTo(x(wbPos),strip);g.lineTo(x(wbPos),H);g.stroke()}}
+function wbRead(){if(!D||!D.wb)return;const s=D.wb[wbI];if(wbH==null){$('#wbR').textContent=`“${s.text}” · ${Math.round(s.words.reduce((a,w)=>a+w[wbV],0))} bits on its ${s.words.length} words`;return}
+ const w=s.words[wbH],d=w.b-w.a,v=w[wbV];$('#wbR').textContent=wbV==='bits'?`“${w.w.replace(/[^A-Za-z'-]/g,'')}” · ${v.toFixed(0)} bits · ${w.ph} sounds`:`“${w.w.replace(/[^A-Za-z'-]/g,'')}” · ${v.toFixed(0)} bits with another sentence's transcript (${w.bits.toFixed(0)} with the right one)`}
+function wbAt(e){const r=e.currentTarget.getBoundingClientRect(),s=D.wb[wbI],t=(e.clientX-r.left)/r.width*s.sec;let j=s.words.findIndex(w=>t>=w.a&&t<w.b);if(j<0){let best=1e9;s.words.forEach((w,k)=>{const dd=Math.min(Math.abs(t-w.a),Math.abs(t-w.b));if(dd<best&&dd<.08){best=dd;j=k}})}return j<0?null:j}
+function wbTick(){wbPos=wbA.currentTime;if(wbEnd!=null&&wbA.currentTime>=wbEnd){wbA.pause()}if(wbA.paused){wbPos=null;wbEnd=null;wbDraw();return}wbDraw();wbRaf=requestAnimationFrame(wbTick)}
+function wbPlay(a,b){const s=D.wb[wbI];if(!wbA.src.endsWith(s.audio))wbA.src=s.audio;wbA.currentTime=a;wbEnd=b;wbA.play().then(()=>{cancelAnimationFrame(wbRaf);wbTick()}).catch(()=>{})}
+$('#wb').addEventListener('pointermove',e=>{if(!D||!D.wb)return;const j=wbAt(e);if(j!==wbH){wbH=j;wbDraw();wbRead()}});
+$('#wb').addEventListener('pointerleave',()=>{wbH=null;wbDraw();wbRead()});
+$('#wb').addEventListener('click',e=>{if(!D||!D.wb)return;const j=wbAt(e);if(j==null)return;wbH=j;wbRead();const w=D.wb[wbI].words[j];wbPlay(Math.max(0,w.a-.03),w.b+.05)});
+$('#wbPlay').onclick=()=>{if(D&&D.wb)wbPlay(0,null)};
+document.querySelectorAll('#wbSel button').forEach(b=>b.onclick=()=>{wbI=+b.dataset.i;wbH=null;wbA.pause();document.querySelectorAll('#wbSel button').forEach(x=>x.setAttribute('aria-pressed',x===b));wbDraw();wbRead()});
+document.querySelectorAll('#wbTx button').forEach(b=>b.onclick=()=>{wbV=b.dataset.v;document.querySelectorAll('#wbTx button').forEach(x=>x.setAttribute('aria-pressed',x===b));wbDraw();wbRead()});
+const SC=[['Text fixes',49,'var(--blue)','49 bits/s'],['Spoken language (Coupé et al.)',39,'var(--real)','≈ 39 bits/s'],['Guidance removes',2530,'var(--red)','≈ 2,500 bits/s']];
+$('#scale').innerHTML=SC.map(([k,v,c,t])=>`<div class="r"><span>${k}</span><div style="display:flex;align-items:center;gap:8px"><div class="t" style="width:${Math.log10(v)/4*100}%;background:${c}"></div><span class="val">${t}</span></div></div>`).join('');
+
+// region bars (E7, all speakers)
+const RG=[['Voiced · low',.285,.414],['Voiced · mid',.371,.416],['Voiced · high',.378,.302],['Unvoiced · low',.216,.212],['Unvoiced · mid',.315,.231],['Unvoiced · high',.349,.247],['Silence · low',.174,.200],['Silence · mid',.236,.188],['Silence · high',.329,.224]];
+(()=>{const F=['Voiced','Unvoiced','Silence'],Bn=['low','mid','high'],W=260,H=190,L=34,Rr=10,T=26,Bm=34,pw=W-L-Rr,ph=H-T-Bm,ymax=.45,X=k=>L+pw*(k+.5)/3,Y=v=>T+(1-v/ymax)*ph;
+ const ser=(f,c,col,lab)=>{const v=Bn.map((b,k)=>RG.find(r=>r[0]===`${f} · ${b}`)[c]);
+  return `<polyline points="${v.map((y,k)=>X(k)+','+Y(y)).join(' ')}" fill="none" style="stroke:var(${col})" stroke-width="2"/>`+v.map((y,k)=>`<g><circle cx="${X(k)}" cy="${Y(y)}" r="9" fill="transparent"/><circle cx="${X(k)}" cy="${Y(y)}" r="4.5" style="fill:var(${col});stroke:var(--bg)" stroke-width="2"/><text x="${X(k)}" y="${Y(y)+(c===1?-9:15)}" text-anchor="middle" style="fill:var(--mute)" font-size="11">${y.toFixed(2)}</text><title>${f} · ${Bn[k]} band, ${lab}: ${y.toFixed(3)} bit per value removed</title></g>`).join('')};
+ const panel=f=>`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${f} frames">`+
+  `<text x="${L}" y="14" style="fill:var(--ink)" font-size="13" font-weight="600">${f}</text>`+
+  [0,.2,.4].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--rule)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" style="fill:var(--mute)" font-size="11">${v.toFixed(1)}</text>`).join('')+
+  Bn.map((b,k)=>`<text x="${X(k)}" y="${H-12}" text-anchor="middle" style="fill:var(--mute)" font-size="11">${b}</text>`).join('')+
+  ser(f,1,'--blue','lower temperature')+ser(f,2,'--red','guidance')+`</svg>`;
+ $('#regions').style.display='block';
+ $('#regions').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px">${F.map(panel).join('')}</div>`+`<div class="lg" style="margin-top:6px"><span><i style="background:var(--blue)"></i>lower temperature (τ = 0.88)</span><span><i style="background:var(--red)"></i>guidance (w = 2)</span></div><p class="cap" style="margin:2px 0 0">Horizontal axis: frequency band. Vertical axis: bits per value removed.</p>`})();
+
+// ---------- real maps ----------
+let D=null,mapView='map',gView='temp';
+function hex(c){const m=c.match(/^#([0-9a-f]{6})$/i);if(m){const n=parseInt(m[1],16);return[n>>16&255,n>>8&255,n&255]}const r=c.match(/\d+/g);return r?r.slice(0,3).map(Number):[128,128,128]}
+function resolved(v){const d=document.createElement('span');d.style.color=`var(${v})`;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return hex(c)}
+function mix(a,b,f){return a.map((v,i)=>Math.round(v+(b[i]-v)*f))}
+function img(rows,colorFn){const F=rows.length,T=rows[0].length,c=document.createElement('canvas');c.width=T;c.height=F;const g=c.getContext('2d'),id=g.createImageData(T,F);for(let f=0;f<F;f++)for(let t=0;t<T;t++){const[r,gg,b]=colorFn(rows[f][t]),i=((F-1-f)*T+t)*4;id.data[i]=r;id.data[i+1]=gg;id.data[i+2]=b;id.data[i+3]=255}g.putImageData(id,0,0);return c}
+let mImg=null,mMel=null;
+function mmapDraw(){const el=$('#mmap'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);if(!D){g.fillStyle=K('--mute');g.font='14px Inter';g.fillText('Loading…',16,24);return}
+ const bg=resolved('--bg'),bl=resolved('--blue'),fr=resolved('--free'),ink=resolved('--ink');
+ if(!mImg){const v=D.matcha.map.flat().sort((a,b)=>a-b),md=v[v.length>>1],sp=Math.max(md-v[Math.floor(v.length*.03)],v[Math.floor(v.length*.97)]-md);mImg=img(D.matcha.map,x=>{const f=Math.max(-1,Math.min(1,(x-md)/sp));return f<0?mix(bg,bl,-f):mix(bg,fr,f)});const mv=D.matcha.mel.flat().sort((a,b)=>a-b),lo=mv[Math.floor(mv.length*.02)],hi=mv[Math.floor(mv.length*.995)];mMel=img(D.matcha.mel,x=>mix(bg,ink,Math.max(0,Math.min(1,(x-lo)/(hi-lo)))))}
+ const strip=56,lab=44,mh=H-strip-lab-10;g.imageSmoothingEnabled=true;g.drawImage(mapView==='map'?mImg:mMel,0,0,W,mh);
+ const fr2=D.matcha.raw_frame,mn=Math.min(...fr2),mx=Math.max(...fr2),T=fr2.length;g.fillStyle=K('--panel');g.fillRect(0,mh,W,H-mh);
+ const fx=f=>f/ALN.T*W;g.textAlign='center';g.textBaseline='middle';g.font='12px Inter,sans-serif';const showPh=W/ALN.T*4>11;
+ ALN.w.forEach(([w,a,b])=>{g.strokeStyle=K('--ink',.35);g.lineWidth=1;g.beginPath();g.moveTo(fx(a),0);g.lineTo(fx(a),mh+lab);g.stroke();g.fillStyle=K('--ink');g.font='600 13px Inter,sans-serif';g.fillText(w,(fx(a)+fx(b))/2,mh+lab-10)});
+ if(showPh){g.font='12px Inter,sans-serif';ALN.ph.forEach(([p,a,b],k)=>{g.fillStyle=K('--mute');g.fillText(p,(fx(a)+fx(b))/2,mh+12);if(k&&ALN.ph[k-1][2]===a){g.strokeStyle=K('--mute',.4);g.beginPath();g.moveTo(fx(a),mh+4);g.lineTo(fx(a),mh+20);g.stroke()}})}
+ g.textAlign='start';g.textBaseline='alphabetic';g.strokeStyle=K('--ink');g.lineWidth=1.5;g.beginPath();fr2.forEach((v,i)=>{const x=i/(T-1)*W,y=H-4-(v-mn)/(mx-mn)*(strip-6);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ if(hover!=null){g.strokeStyle=K('--ink');g.setLineDash([3,3]);g.beginPath();g.moveTo(hover/(T-1)*W,0);g.lineTo(hover/(T-1)*W,H);g.stroke();g.setLineDash([])}}
+let hover=null;
+const ALN={"T":247,"ph":[["ð",1.0,5.0],["ə",5.0,9.5],["b",14.0,18.0],["ɜː",18.0,33.5],["tʃ",33.5,46.0],["k",51.5,56.5],["ə",56.5,61.5],["n",61.5,66.0],["uː",66.0,81.5],["s",89.5,96.0],["l",96.0,100.0],["ɪ",100.0,108.0],["d",108.0,112.0],["ɔ",116.5,122.0],["n",122.0,127.0],["ð",127.0,132.0],["ə",132.0,136.5],["s",143.5,149.0],["m",149.0,154.0],["uː",154.0,169.5],["ð",169.5,175.5],["p",181.5,187.0],["l",187.0,192.0],["æ",192.0,208.5],["ŋ",208.5,216.0],["k",216.0,221.5],["s",221.5,233.0]],"w":[["the",1.0,9.5],["birch",14.0,46.0],["canoe",51.5,81.5],["slid",89.5,112.0],["on",116.5,127.0],["the",127.0,136.5],["smooth",143.5,175.5],["planks",181.5,233.0]]};
+const alnAt=i=>{const p=ALN.ph.find(([,a,b])=>i>=a&&i<b),w=ALN.w.find(([,a,b])=>i>=a&&i<b);return w?`“${w[0]}”${p?' /'+p[0]+'/':''}`:'pause'};
+$('#mmap').addEventListener('pointermove',e=>{if(!D)return;const r=e.currentTarget.getBoundingClientRect(),T=D.matcha.raw_frame.length,i=Math.max(0,Math.min(T-1,Math.round((e.clientX-r.left)/r.width*(T-1))));hover=i;const v=D.matcha.raw_frame[i],fr2=D.matcha.raw_frame,mean=fr2.reduce((a,b)=>a+b,0)/fr2.length;$('#mapR').textContent=`${(i*256/22050).toFixed(2)} s · ${alnAt(i)} · ${v.toFixed(0)} bits in this frame, ${v>mean?'more free':'more fixed'} than average (${mean.toFixed(0)})`;mmapDraw()});
+document.querySelectorAll('#mapTog button').forEach(b=>b.onclick=()=>{mapView=b.dataset.v;document.querySelectorAll('#mapTog button').forEach(x=>x.setAttribute('aria-pressed',x===b));mmapDraw()});
+const gImg={};
+function gmapDraw(){const el=$('#gmap'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);if(!D){g.fillStyle=K('--mute');g.font='14px Inter';g.fillText('Loading…',16,24);return}
+ const bg=resolved('--bg'),ink=resolved('--ink'),pos=resolved('--blue'),neg=resolved('--red');
+ if(!gImg.mel){const mv=D.f5.mel.flat().sort((a,b)=>a-b),lo=mv[Math.floor(mv.length*.02)],hi=mv[Math.floor(mv.length*.995)];gImg.mel=img(D.f5.mel,x=>mix(bg,ink,Math.max(0,Math.min(1,(x-lo)/(hi-lo)))))}
+ if(!gImg[gView]){gImg[gView]=img(D.f5[gView],x=>x>=0?mix(bg,pos,Math.min(1,x/0.9)):mix(bg,neg,Math.min(1,-x/0.9)))}
+ const top=(H-26)*.42,cls=14;g.drawImage(gImg.mel,0,0,W,top);const T=D.f5.cls.length;D.f5.cls.forEach((c,i)=>{g.fillStyle=c==='voiced'?K('--ink'):c==='unvoiced'?K('--mute'):K('--rule');g.fillRect(i/T*W,top+4,W/T+1,cls)});
+ g.drawImage(gImg[gView],0,top+cls+12,W,H-(top+cls+12));g.fillStyle=K('--bg');g.fillRect(6,top+cls+18,236,22);g.font='13px Inter';g.fillStyle=K('--blue');g.fillText('removed',12,top+cls+34);g.fillStyle=K('--ink');g.fillText('·',70,top+cls+34);g.fillStyle=K('--red');g.fillText('added (rare)',82,top+cls+34);g.fillStyle=K('--ink');g.fillText('· 64 samples',166,top+cls+34)}
+document.querySelectorAll('#gTog button').forEach(b=>b.onclick=()=>{gView=b.dataset.v;document.querySelectorAll('#gTog button').forEach(x=>x.setAttribute('aria-pressed',x===b));gmapDraw()});
+
+let whenH=null;
+function whenDraw(){const el=$('#when'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);if(!D||!D.when){g.fillStyle=K('--mute');g.font='14px Inter';g.fillText('Loading…',16,24);return}
+ const d=D.when,L=52,Rm=16,T=14,B=40,pw=W-L-Rm,ph=H-T-B,tmax=0.4,X=t=>L+t/tmax*pw,Y=v=>T+(1-v)*ph;
+ g.font='12px Inter';g.fillStyle=K('--mute');g.strokeStyle=K('--rule');g.lineWidth=1;
+ [0,.25,.5,.75,1].forEach(v=>{g.beginPath();g.moveTo(L,Y(v)+.5);g.lineTo(W-Rm,Y(v)+.5);g.stroke();g.textAlign='right';g.fillText(Math.round(v*100)+'%',L-6,Y(v)+4)});
+ g.textAlign='center';[0,.1,.2,.3,.4].forEach(t=>g.fillText(t.toFixed(1),X(t),H-B+16));g.fillText('sampling time t',L+pw/2,H-6);
+ g.save();g.translate(12,T+ph/2);g.rotate(-Math.PI/2);g.fillText('text information acquired',0,0);g.restore();
+ g.strokeStyle=K('--blue');g.lineWidth=2;g.beginPath();d.t.forEach((t,i)=>{if(t>tmax)return;const x=X(t),y=Y(d.cum[i]);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ const at=t=>{let i=d.t.findIndex(v=>v>=t);if(i<=0)return d.cum[0];const a=d.t[i-1],b=d.t[i];return d.cum[i-1]+(d.cum[i]-d.cum[i-1])*(t-a)/(b-a)};
+ d.pts.forEach((p,k)=>{const x=X(p.t),y=Y(at(p.t));g.strokeStyle=K('--red',.7);g.setLineDash([3,3]);g.beginPath();g.moveTo(x,Y(0));g.lineTo(x,y);g.stroke();g.setLineDash([]);
+  g.fillStyle=K('--red');g.beginPath();g.arc(x,y,k===whenH?6:4.5,0,7);g.fill();g.strokeStyle=K('--bg');g.lineWidth=2;g.stroke();
+  g.fillStyle=K('--ink');g.textAlign='left';g.fillText(`off before ${p.t}: WER ${p.wer>=0?'+':''}${p.wer} pts, pitch +${p.pitch}%`,x+10,y+4+(k===0?-10:0))});
+ if(whenH!=null&&typeof whenH==='number'&&whenH>=10){}
+}
+$('#when').addEventListener('pointermove',e=>{if(!D||!D.when)return;const r=e.currentTarget.getBoundingClientRect(),W=r.width,L=52,pw=W-L-16,t=Math.max(0,Math.min(.4,(e.clientX-r.left-L)/pw*.4)),d=D.when;
+ let i=d.t.findIndex(v=>v>=t);i=Math.max(1,i);const a=d.t[i-1],b=d.t[i],v=d.cum[i-1]+(d.cum[i]-d.cum[i-1])*(t-a)/(b-a);
+ let k=d.pts.findIndex(p=>Math.abs(p.t-t)<.012);whenH=k<0?null:k;
+ $('#whenR').textContent=k<0?`t = ${t.toFixed(3)} · ${Math.round(v*100)}% of the text information has arrived`:`Guidance off before t = ${d.pts[k].t}: ${Math.round(v*100)}% of the text information missed · pitch variation +${d.pts[k].pitch}% · word error rate ${d.pts[k].wer>=0?'+':''}${d.pts[k].wer} pts · predicted naturalness ${d.pts[k].utmos>=0?'+':''}${d.pts[k].utmos}`;whenDraw()});
+$('#when').addEventListener('pointerleave',()=>{whenH=null;whenDraw()});
+
+(()=>{const hs=[...document.querySelectorAll('h2')];if(!hs.length)return;const nav=document.createElement('nav');nav.id='toc';nav.setAttribute('aria-label','Contents');
+ hs.forEach((h,i)=>{if(!h.id)h.id='s'+i;const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent.replace(/\s+/g,' ').trim();nav.appendChild(a)});
+ document.body.appendChild(nav);const as=[...nav.querySelectorAll('a')];
+ const upd=()=>{nav.classList.toggle('show',scrollY>innerHeight*.6);let k=0;hs.forEach((h,i)=>{if(h.getBoundingClientRect().top<innerHeight*.35)k=i});as.forEach((a,i)=>a.classList.toggle('on',i===k))};
+ addEventListener('scroll',upd,{passive:true});upd()})();
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;mmapDraw();gmapDraw();wbDraw();wbRead();whenDraw()}).catch(()=>{});
+
+// ---------- watch the guess form (Section 3) ----------
+const WT={
+ f5:{src:'img/watch_f5.png',F:100,t:[0,.0048,.0108,.0192,.03,.0431,.0761,.1181,.1968,.2929,.5286,1],
+  cap:'<b>F5-TTS</b> with guidance (w = 2), F5’s own 32-step schedule, voice prompt from the same LibriTTS-R speaker: “A veiled sunlight lit up faintly the grey sheet of water where the river was embayed.” At t = 0 the guess is a blur: the model does not know yet where the sounds go. By t ≈ 0.01 the timing appears, different in each sample; by t ≈ 0.08 the spectrogram is almost final.'}};
+let wtM='f5',wtJ=0,wtC={};const wtA=new Audio();
+function wtLoad(k){const w=WT[k];if(w.px||w.ld)return;w.ld=1;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);w.px=g.getImageData(0,0,im.width,im.height).data;w.T=im.width;watchDraw()};im.src=w.src}
+function wtImg(k,j,s){const key=k+j+'_'+s;if(wtC[key])return wtC[key];const w=WT[k],T=w.T,F=w.F,bg=resolved('--bg'),ink=resolved('--ink'),c=document.createElement('canvas');c.width=T;c.height=F;const g=c.getContext('2d'),id=g.createImageData(T,F),y0=(j*3+s)*F;
+ for(let y=0;y<F;y++)for(let x=0;x<T;x++){const v=w.px[((y0+y)*T+x)*4]/255,o=(y*T+x)*4;id.data[o]=bg[0]+(ink[0]-bg[0])*v;id.data[o+1]=bg[1]+(ink[1]-bg[1])*v;id.data[o+2]=bg[2]+(ink[2]-bg[2])*v;id.data[o+3]=255}
+ g.putImageData(id,0,0);return wtC[key]=c}
+function watchDraw(){const el=$('#watch'),[g,W,H]=canv(el);g.clearRect(0,0,W,H);const w=WT[wtM];if(!w.px){wtLoad(wtM);g.fillStyle=K('--mute');g.font='14px Inter';g.fillText('Loading…',16,24);return}
+ const L=W<500?62:78,gap=8,ph=(H-2*gap)/3;g.imageSmoothingEnabled=true;g.font='13px Inter,sans-serif';g.textBaseline='middle';
+ for(let s=0;s<3;s++){const y=s*(ph+gap);g.drawImage(wtImg(wtM,wtJ,s),L,y,W-L,ph);g.fillStyle=K('--mute');g.fillText(`Sample ${s+1}`,0,y+ph/2)}
+ g.textBaseline='alphabetic'}
+const wtFmt=t=>t===0||t===1?t.toFixed(2):t<.1?t.toFixed(3):t.toFixed(2);
+function wtSet(){$('#tWv').textContent=wtFmt(WT[wtM].t[wtJ]);$('#wtCap').innerHTML=WT[wtM].cap+' One sentence: an illustration of the curves above, not a measurement.';watchDraw()}
+$('#tW').oninput=e=>{wtJ=+e.target.value;wtA.pause();wtSet()};
+document.querySelectorAll('#wtPlay button').forEach(b=>b.onclick=()=>{wtA.src=`audio/watch_${wtM}_${wtJ}_${b.dataset.s}.mp3`;wtA.play().catch(()=>{})});
+wtSet();
+
+// ---------- draw all, redraw on resize/theme ----------
+function all(){KC={};for(const k in wtC)delete wtC[k];watchDraw();heroDraw(performance.now());backDraw();tauDraw();commitDraw();tauRealDraw();qAll();for(const k in gImg)delete gImg[k];for(const k in wbImg)delete wbImg[k];mImg=null;mmapDraw();gmapDraw();wbDraw();whenDraw()}
+const ro=new ResizeObserver(()=>all());['#hero','#back','#tau','#commit','#taureal','#q0','#mmap','#gmap','#wb','#when','#watch'].forEach(s=>ro.observe($(s)));
+new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+all();
+}
+</script>
+<script>(()=>{const w=document.querySelector('.nz'),d=document.querySelector('#nzf feDisplacementMap');if(!w||!d||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+let raf=0;function run(dur,S){cancelAnimationFrame(raf);const t0=performance.now();w.style.filter='url(#nzf)';
+const f=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);d.setAttribute('scale',(S*(1-e)).toFixed(2));w.style.opacity=(.25+.75*e).toFixed(3);
+if(p<1)raf=requestAnimationFrame(f);else{w.style.filter='';w.style.opacity=''}};raf=requestAnimationFrame(f);clearTimeout(run.k);run.k=setTimeout(()=>{cancelAnimationFrame(raf);d.setAttribute('scale','0');w.style.filter='';w.style.opacity=''},dur+150)}
+run(1600,26);w.addEventListener('mouseenter',()=>run(900,14))})()</script>
